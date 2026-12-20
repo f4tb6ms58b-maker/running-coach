@@ -5,6 +5,10 @@ import { type RunChanges, addRun, removeRun, updateRun } from "../domain/planEdi
 import type { Athlete, CompletedRun, PlanSettings, PlannedRun } from "../domain/types";
 import { normalizePlan } from "../domain/qualitySessions";
 import { describeRunAdded, describeRunChange, describeRunRemoved } from "../domain/changeLog";
+import { garminWorkoutHash, toGarminWorkout } from "../domain/garminWorkout";
+import { planImport } from "../domain/runImport";
+import { fitWorkoutName } from "../domain/workoutText";
+import { buildWorkout } from "../domain/workouts";
 import { newId, prefs } from "../storage/storage";
 import type { AthleteData, AthleteStore } from "../storage/types";
 import { todayIso } from "../ui/labels";
@@ -38,6 +42,8 @@ export function useAthleteData(store: AthleteStore) {
     /** On the shared page, record who changed what (best effort; never blocks the change). */
     const note = (text: string) => void store.activity?.add(prefs.get("who") || "מישהו", text);
     const plan = data?.plan;
+    const completed = data?.completed;
+    const paces = model?.paces;
     return {
       saveProfile: async (a: Athlete) => {
         await store.saveProfile(a);
@@ -88,9 +94,29 @@ export function useAthleteData(store: AthleteStore) {
         if (!plan) return;
         const gone = plan.runs.find((r) => r.id === runId);
         guard(store.savePlan(removeRun(plan, runId)).then(() => gone && note(describeRunRemoved(gone))));
+        // Sent to Garmin before? Take it off the watch's calendar too (best effort).
+        store.garmin?.removeWorkout(runId).catch(() => {});
+      },
+      /** Link a logged run to a planned workout, or unlink it (null). */
+      linkRun: (runId: string, plannedRunId: string | null) =>
+        guard(store.linkRun(runId, plannedRunId).then(() => note(plannedRunId ? "שייך ריצה לאימון מתוכנן" : "ניתק ריצה מהאימון המתוכנן"))),
+      /** The workout as Garmin gets it, with its fingerprint (to tell "sent" from "edited since"). */
+      garminRequest: (run: PlannedRun) => {
+        if (!paces) return null;
+        const workout = toGarminWorkout(run, buildWorkout(run, paces), fitWorkoutName(run));
+        return { runId: run.id, date: run.date, workout, hash: garminWorkoutHash(workout, run.date) };
+      },
+      /** Mock Garmin: fetch the "watch's" runs and log the new ones. Returns how many were added. */
+      syncGarmin: async () => {
+        if (!store.garmin?.syncNow || !plan || !completed) return 0;
+        const found = await store.garmin.syncNow({ plan, completed, today });
+        const { add } = planImport(found, completed, plan.runs);
+        for (const r of add) await store.addRun(r);
+        if (add.length) note(`ייבא ${add.length === 1 ? "ריצה אחת" : `${add.length} ריצות`} מ-Garmin`);
+        return add.length;
       },
     };
-  }, [store, data?.plan, today]);
+  }, [store, data?.plan, data?.completed, model?.paces, today]);
 
   return { data, model, error, actions };
 }

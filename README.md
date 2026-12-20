@@ -119,6 +119,23 @@ npm run test:rules # חוקי האבטחה של Firestore מול אמולטור 
 
 המפתח נשמר **רק בטלפון הזה** (לא בדף המשותף), וכל אחד מגדיר את שלו. שליחה חוזרת של אותו אימון מעדכנת אותו ולא משכפלת.
 
+### חיבור ישיר ל-Garmin Connect (בבנייה)
+
+חיבור דו-כיווני דרך תוכנית המפתחים של Garmin (Training API + Activity API): המתאמן מתחבר פעם אחת בפרופיל,
+"שליחה ל-Garmin" בחלון האימון שמה אותו בלוח השעון, וריצות מהשעון נכנסות ליומן לבד, משויכות לאימון של אותו יום.
+המשתנה `VITE_GARMIN_MODE` קובע את המצב:
+
+| מצב | מה קורה |
+|---|---|
+| ריק / `off` (ברירת המחדל, האתר החי) | אין חיבור ישיר; קבצי שעון ו-intervals.icu כמו קודם |
+| `mock` | Garmin מדומה בדפדפן (בלי שרת): חיבור, שליחה, ריצות "מהשעון" לפי התוכנית, ומתג לדימוי תקלות |
+| `live` | דרך השרת (`functions/`, Cloud Functions). דורש גישה מ-Garmin ותוכנית Blaze ב-Firebase |
+
+הצד של השרת (`functions/`): OAuth 2.0 עם PKCE ו-state חד-פעמי, טוקנים מוצפנים (AES-256-GCM) שלא מגיעים לדפדפן,
+רענון עם החלפת refresh token, ניתוק שמודיע ל-Garmin, endpoint אחד ל-push (פעילויות, ניתוק מתוך Garmin, הרשאות) מוגן בטוקן סודי,
+קליטה שאפשר לקבל פעמיים בלי כפילויות, ומכסת בקשות לשעה לכל מתאמן. ההגדרות והסודות: `functions/.env.example`.
+נתיבי ה-Training API ושמות השדות ב-push מסומנים `TO VERIFY` בקוד, עד שתתקבל הגישה למסמכי Garmin.
+
 ## מסכים
 
 | מסך | מה יש בו |
@@ -162,21 +179,25 @@ src/
     changeLog.ts                  ניסוח השינויים ליומן "מי שינה מה"
     calendarExport.ts             קובץ יומן ICS עם תזכורות
     intervalsIcu.ts               אירוע אימון ל-API של intervals.icu
+    garminWorkout.ts              אימון בפורמט של Garmin, טביעת אצבע ובדיקת תקינות
+    garminActivity.ts             פעילות מ-Garmin לריצה ביומן (תאריך מקומי, מדדים)
     pace.ts, dates.ts, planWeeks.ts
   storage/                        השער היחיד לנתונים
     types.ts                      הממשק AthleteStore (אסינכרוני, עם עדכונים חיים), Session
     storage.ts                    מימוש מקומי (localStorage)
     session.ts                    בוחר מקומי או חשבונות, לפי ההגדרות
-    cloud/                        מימוש Firebase: התחברות, מאמנים ומתאמנים (נטען רק כשמוגדר)
-  state/                          useSession, useAthleteData: נתונים, מודל נגזר ופעולות
+    cloud/                        מימוש Firebase: התחברות, מאמנים ומתאמנים, Garmin דרך השרת (נטען רק כשמוגדר)
+  integrations/garmin/            הממשק ל-Garmin (GarminProvider), בחירת מצב, ו-Garmin מדומה
+  state/                          useSession, useAthleteData, useGarmin: נתונים, מודל נגזר ופעולות
   features/                       תיקייה לכל מסך
     auth/        coach/      account/
     athlete/     share/      dashboard/  calendar/   progress/   intro/
-    profile/     workout/    setup/      log/        fitness/    paces/      connect/
+    profile/     workout/    setup/      log/        fitness/    paces/      connect/    garmin/
   ui/                             רכיבים משותפים: ניווט, חלון, ⓘ והמילון, הורדות, התקנה, intervals.icu
 public/                           manifest, Service Worker ואייקונים (PWA)
 firestore.rules                   חוקי האבטחה של החשבונות (נאכפים בשרת)
 rules-tests/                      בדיקות לחוקים מול האמולטור
+functions/                        השרת של Garmin (Cloud Functions); הלוגיקה ב-src/core עם בדיקות בזיכרון
 ```
 
 ## עומס, כושר ורעננות

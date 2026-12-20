@@ -192,6 +192,9 @@ button.link, .danger-link { border: 0; background: none; min-height: 44px; paddi
 .badge-inRange { background: color-mix(in srgb, var(--st-complete) 16%, transparent); color: color-mix(in srgb, var(--st-complete) 75%, var(--ink)); }
 .badge-fast { background: color-mix(in srgb, var(--st-missed) 14%, transparent); color: color-mix(in srgb, var(--st-missed) 75%, var(--ink)); }
 .badge-slow { background: color-mix(in srgb, var(--t-long) 16%, transparent); color: color-mix(in srgb, var(--t-long) 75%, var(--ink)); }
+/* Garmin: where a run came from, and the simulated connection. */
+.badge-garmin { background: var(--soft); color: var(--ink); }
+.badge-mock { background: color-mix(in srgb, var(--st-partial) 16%, transparent); color: color-mix(in srgb, var(--st-partial) 75%, var(--ink)); }
 
 /* ---------- Dashboard ---------- */
 .today-card { display: grid; gap: var(--sp-3); border-top: 4px solid var(--accent); }

@@ -6,6 +6,8 @@ import type { CoachModel } from "../../domain/coachModel";
 import { CalendarCard } from "../connect/CalendarCard";
 import { InstallCard } from "../connect/InstallCard";
 import { IntervalsCard } from "../connect/IntervalsCard";
+import { GarminCard } from "../garmin/GarminCard";
+import type { GarminProvider } from "../../integrations/garmin/types";
 import { AthleteForm } from "../setup/AthleteForm";
 import { PlanForm } from "../setup/PlanForm";
 import { AthleteFacts } from "./AthleteFacts";
@@ -20,10 +22,13 @@ interface Props {
   extras?: LocalExtras;
   /** Account and coach cards (signed in), or the coach's tools for this trainee. */
   accountCards?: ReactNode;
+  /** Garmin for this athlete, when the build has it; the coach sees it without connecting. */
+  garmin?: GarminProvider;
+  canConnectGarmin: boolean;
   onShowIntro: () => void;
 }
 
-export function ProfileView({ athlete, plan, model, actions, extras, accountCards, onShowIntro }: Props) {
+export function ProfileView({ athlete, plan, model, actions, extras, accountCards, garmin, canConnectGarmin, onShowIntro }: Props) {
   const [editing, setEditing] = useState<"details" | "plan" | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
 
@@ -51,6 +56,7 @@ export function ProfileView({ athlete, plan, model, actions, extras, accountCard
         <div className="col">
           <PlanFacts plan={plan} onRebuild={() => setEditing("plan")} />
           {accountCards}
+          {garmin && <GarminCard garmin={garmin} actions={actions} canConnect={canConnectGarmin} />}
           <CalendarCard plan={plan} model={model} />
           <IntervalsCard plan={plan} model={model} />
           <InstallCard />

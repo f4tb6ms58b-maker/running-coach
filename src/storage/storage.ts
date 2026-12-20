@@ -5,6 +5,9 @@
  */
 import { parseBackup, serializeBackup } from "../domain/backup";
 import type { Athlete, CompletedRun, TrainingPlan } from "../domain/types";
+import { garminMode } from "../integrations/garmin/mode";
+import { MOCK_FAIL_KEY, mockGarmin } from "../integrations/garmin/mockProvider";
+import type { GarminProvider } from "../integrations/garmin/types";
 import type { AthleteData, AthleteStore, LocalExtras } from "./types";
 
 const KEYS = {
@@ -48,6 +51,39 @@ function remove(key: string): void {
   }
 }
 
+/** localStorage, or this session's memory when it is unavailable. */
+export const safeStorage = {
+  getItem(key: string): string | null {
+    try {
+      return localStorage.getItem(key);
+    } catch {
+      return memory.get(key) ?? null;
+    }
+  },
+  setItem(key: string, value: string) {
+    try {
+      localStorage.setItem(key, value);
+    } catch {
+      memory.set(key, value);
+    }
+  },
+};
+
+const mocks = new Map<string, GarminProvider>();
+/** The simulated Garmin for this athlete when the build asks for it (VITE_GARMIN_MODE=mock). */
+export function mockGarminFor(athleteId: string): GarminProvider | undefined {
+  if (garminMode() !== "mock") return undefined;
+  let g = mocks.get(athleteId);
+  if (!g) mocks.set(athleteId, (g = mockGarmin(athleteId, { storage: safeStorage })));
+  return g;
+}
+
+/** Mock Garmin: make every call fail, to see the error states. */
+export const mockGarminFailing = {
+  get: () => safeStorage.getItem(MOCK_FAIL_KEY) === "1",
+  set: (on: boolean) => safeStorage.setItem(MOCK_FAIL_KEY, on ? "1" : "0"),
+};
+
 export function newId(): string {
   return typeof crypto !== "undefined" && "randomUUID" in crypto
     ? crypto.randomUUID()
@@ -77,6 +113,9 @@ try {
 export const localStore: AthleteStore & LocalExtras = {
   get athleteId() {
     return read<Athlete | null>(KEYS.athlete, null)?.id ?? "local";
+  },
+  get garmin() {
+    return mockGarminFor(this.athleteId);
   },
   subscribe(listener) {
     listeners.add(listener);

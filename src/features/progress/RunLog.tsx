@@ -34,7 +34,7 @@ export function RunLog({ plan, completed, model, open }: Props) {
               >
                 <span className="log-main">
                   <strong>{planned ? runTitle(planned) : "ריצה חופשית"}</strong>
-                  <span className="muted">{formatDate(r.date)}{r.source && " · ⌚ מהשעון"}</span>
+                  <span className="muted">{formatDate(r.date)}{r.source && (r.source.startsWith("garmin:") ? " · ⌚ Garmin" : " · ⌚ מהשעון")}{r.metrics?.avgHr && ` · דופק ${r.metrics.avgHr}`}</span>
                 </span>
                 <span className="log-nums">
                   <span>{r.distanceKm} ק"מ · <bdi dir="ltr">{formatDuration(r.durationSec)}</bdi></span>

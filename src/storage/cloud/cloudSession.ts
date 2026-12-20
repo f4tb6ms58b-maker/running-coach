@@ -44,7 +44,12 @@ import {
   writeBatch,
   type Firestore,
 } from "firebase/firestore";
+import { connectFunctionsEmulator, getFunctions, type Functions } from "firebase/functions";
 import { loginEmail, normalizeUsername } from "../../domain/accountRules";
+import { garminMode } from "../../integrations/garmin/mode";
+import type { GarminProvider } from "../../integrations/garmin/types";
+import { mockGarminFor } from "../storage";
+import { liveGarmin } from "./garminLive";
 import { normalizeRun, runTitle } from "../../domain/qualitySessions";
 import type { Athlete, CompletedRun, PlannedRun, TrainingPlan } from "../../domain/types";
 import type {
@@ -113,11 +118,12 @@ function activityLog(db: Firestore, traineeUid: string, author: Account): Activi
   };
 }
 
-function traineeStore(db: Firestore, uid: string, author: Account): AthleteStore {
+function traineeStore(db: Firestore, uid: string, author: Account, garmin: GarminProvider | undefined): AthleteStore {
   const ref = doc(db, "trainees", uid);
   const runs = collection(ref, "runs");
   return {
     athleteId: uid,
+    garmin,
     activity: activityLog(db, uid, author),
     subscribe(listener, onError) {
       let main: { athlete: Athlete | null; plan: TrainingPlan | null } | null = null;
@@ -232,7 +238,7 @@ function todayIso(): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
-function accountApi(auth: Auth, db: Firestore, account: Account): AccountApi {
+function accountApi(auth: Auth, db: Firestore, functions: Functions | null, account: Account): AccountApi {
   const stores = new Map<string, AthleteStore>();
   const mine = doc(db, "trainees", account.uid);
   return {
@@ -240,7 +246,7 @@ function accountApi(auth: Auth, db: Firestore, account: Account): AccountApi {
     signOut: () => signOut(auth),
     storeFor(uid) {
       let s = stores.get(uid);
-      if (!s) stores.set(uid, (s = traineeStore(db, uid, account)));
+      if (!s) stores.set(uid, (s = traineeStore(db, uid, account, functions ? liveGarmin(db, functions, uid) : mockGarminFor(uid))));
       return s;
     },
 
@@ -309,9 +315,12 @@ export function startCloudSession(config: FirebaseOptions, emulators: boolean, o
   } catch {
     db = initializeFirestore(app, { ignoreUndefinedProperties: true });
   }
+  // Garmin's server functions, only in builds that use the live connection.
+  const functions = garminMode() === "live" ? getFunctions(app, "europe-west1") : null;
   if (emulators) {
     connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true });
     connectFirestoreEmulator(db, "127.0.0.1", 8080);
+    if (functions) connectFunctionsEmulator(functions, "127.0.0.1", 5001);
   }
   rememberLinkFromUrl();
 
@@ -359,7 +368,7 @@ export function startCloudSession(config: FirebaseOptions, emulators: boolean, o
       return;
     }
     const account: Account = { uid: user.uid, username: String(v.username), displayName: String(v.displayName), role: v.role as Role };
-    onChange({ kind: "account", api: accountApi(auth, db, account) });
+    onChange({ kind: "account", api: accountApi(auth, db, functions, account) });
   };
 
   return onAuthStateChanged(auth, (user) => {

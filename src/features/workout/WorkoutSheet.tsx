@@ -4,7 +4,9 @@ import { compliance } from "../../domain/compliance";
 import { formatDuration } from "../../domain/pace";
 import { LONG_INFO, SESSION_INFO } from "../../domain/qualitySessions";
 import { targetPace } from "../../domain/trainingPaces";
-import type { CompletedRun, TrainingPlan } from "../../domain/types";
+import type { CompletedRun, PlannedRun, TrainingPlan } from "../../domain/types";
+import { addDays } from "../../domain/dates";
+import type { GarminProvider } from "../../integrations/garmin/types";
 import { buildWorkout } from "../../domain/workouts";
 import type { AthleteActions } from "../../state/useAthleteData";
 import { COMPLIANCE_ICON, COMPLIANCE_LABEL, runTitle, formatLongDate } from "../../ui/labels";
@@ -28,10 +30,19 @@ interface Props {
   completed: CompletedRun[];
   model: CoachModel;
   actions: AthleteActions;
+  /** Garmin for this athlete, when the build has it. */
+  garmin?: GarminProvider;
   onClose: () => void;
 }
 
-export function WorkoutSheet({ target, plan, completed, model, actions, onClose }: Props) {
+/** Planned workouts a free run could belong to: not done yet, within 3 days, nearest first. */
+function linkCandidates(run: CompletedRun, plan: TrainingPlan, model: CoachModel): PlannedRun[] {
+  return plan.runs
+    .filter((p) => !model.doneByPlanned.has(p.id) && p.date >= addDays(run.date, -3) && p.date <= addDays(run.date, 3))
+    .sort((a, b) => Math.abs(Date.parse(a.date) - Date.parse(run.date)) - Math.abs(Date.parse(b.date) - Date.parse(run.date)));
+}
+
+export function WorkoutSheet({ target, plan, completed, model, actions, garmin, onClose }: Props) {
   if (target.kind === "new") return <NewOnDay date={target.date} model={model} actions={actions} onClose={onClose} />;
 
   if (target.kind === "completed") {
@@ -39,7 +50,14 @@ export function WorkoutSheet({ target, plan, completed, model, actions, onClose 
     if (!run) return null;
     return (
       <Sheet title={`ריצה חופשית · ${formatLongDate(run.date)}`} onClose={onClose}>
-        <RunResult run={run} stress={model.runStress.get(run.id)} today={model.today} onDelete={() => { actions.deleteRun(run.id); onClose(); }} />
+        <RunResult
+          run={run}
+          stress={model.runStress.get(run.id)}
+          today={model.today}
+          candidates={linkCandidates(run, plan, model)}
+          onLink={(plannedRunId) => { actions.linkRun(run.id, plannedRunId); onClose(); }}
+          onDelete={() => { actions.deleteRun(run.id); onClose(); }}
+        />
       </Sheet>
     );
   }
@@ -69,10 +87,18 @@ export function WorkoutSheet({ target, plan, completed, model, actions, onClose 
       <h3>מבנה האימון</h3>
       <WorkoutSteps workout={workout} />
       {done ? (
-        <RunResult run={done} stress={model.runStress.get(done.id)} target={targetPace(run, model.paces)} planned={run} today={model.today} onDelete={() => actions.deleteRun(done.id)} />
+        <RunResult
+          run={done}
+          stress={model.runStress.get(done.id)}
+          target={targetPace(run, model.paces)}
+          planned={run}
+          today={model.today}
+          onLink={(plannedRunId) => actions.linkRun(done.id, plannedRunId)}
+          onDelete={() => actions.deleteRun(done.id)}
+        />
       ) : (
         <>
-          <GarminExport run={run} workout={workout} />
+          <GarminExport run={run} workout={workout} garmin={garmin} actions={actions} />
           {run.date <= model.today ? (
             <LogRunForm key={run.id} planned={run} date={run.date} paces={model.paces} onSave={(r) => actions.logRun(r)} />
           ) : (

@@ -64,7 +64,7 @@ describe("mockGarmin", () => {
     storage.setItem(MOCK_FAIL_KEY, "1");
     await g.exportWorkout(request());
     expect(last().get("p1")).toMatchObject({ status: "failed", error: "garmin_error" });
-    await expect(g.syncNow({ plan: { athleteId: "ath", settings: {} as TrainingPlan["settings"], runs: [] }, completed: [], today: "2026-12-20" })).rejects.toThrow();
+    await expect(g.syncNow!({ plan: { athleteId: "ath", settings: {} as TrainingPlan["settings"], runs: [] }, completed: [], today: "2026-12-20" })).rejects.toThrow();
   });
 
   it("finds the planned runs of the last days since connecting, the same on every sync", async () => {
@@ -80,11 +80,11 @@ describe("mockGarmin", () => {
         { id: "future", date: "2026-12-20", type: "long", distanceKm: 14 },
       ],
     };
-    const first = await g.syncNow({ plan, completed: [], today: "2026-12-20" });
+    const first = await g.syncNow!({ plan, completed: [], today: "2026-12-20" });
     expect(first.map((r) => r.source)).toEqual(["garmin:mock-a", "garmin:mock-b"]);
     expect(first[0].distanceKm).toBeGreaterThan(5.8);
     expect(first[0].distanceKm).toBeLessThan(6.4);
-    expect(await g.syncNow({ plan, completed: [], today: "2026-12-20" })).toEqual(first);
+    expect(await g.syncNow!({ plan, completed: [], today: "2026-12-20" })).toEqual(first);
     expect(conn.at(-1)?.lastSyncAt).toBe(NOW);
   });
 });

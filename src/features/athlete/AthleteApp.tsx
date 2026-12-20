@@ -96,13 +96,13 @@ export function AthleteApp({ store, extras, account, coachView }: Props) {
           <CalendarView plan={plan} completed={completed} model={model} open={setSheet} moveTo={actions.movePlannedRun} />
         )}
         {route === "progress" && <ProgressView plan={plan} completed={completed} model={model} open={setSheet} importCard={<ImportRunsCard plan={plan} completed={completed} model={model} actions={actions} />} />}
-        {route === "profile" && <ProfileView athlete={athlete} plan={plan} model={model} actions={actions} extras={extras} accountCards={accountCards} onShowIntro={() => setShowIntro(true)} />}
+        {route === "profile" && <ProfileView athlete={athlete} plan={plan} model={model} actions={actions} extras={extras} accountCards={accountCards} garmin={store.garmin} canConnectGarmin={!coachView} onShowIntro={() => setShowIntro(true)} />}
       </main>
       <button type="button" className="fab" onClick={() => setSheet({ kind: "new", date: model.today })} aria-label="תיעוד ריצה">
         <PlusIcon />
       </button>
       {intro}
-      {sheet && <WorkoutSheet target={sheet} plan={plan} completed={completed} model={model} actions={actions} onClose={close} />}
+      {sheet && <WorkoutSheet target={sheet} plan={plan} completed={completed} model={model} actions={actions} garmin={store.garmin} onClose={close} />}
     </div>
   );
 }

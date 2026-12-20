@@ -40,7 +40,7 @@ export interface ExportRequest {
   hash: string;
 }
 
-/** What the mock needs to invent activities; the live provider ignores it (Garmin pushes). */
+/** What the mock needs to invent activities. */
 export interface SyncContext {
   plan: TrainingPlan;
   completed: CompletedRun[];
@@ -62,8 +62,8 @@ export interface GarminProvider {
   /** The planned run was deleted: take its workout off Garmin. */
   removeWorkout(runId: string): Promise<void>;
   /**
-   * Activities to log now. Live: Garmin pushes them to the server, which logs them itself, so
-   * this only refreshes the status and returns nothing. Mock: invents them from the plan.
+   * Mock only: activities to log now, invented from the plan. Live has none: Garmin pushes new
+   * activities to the server, which logs them itself.
    */
-  syncNow(context: SyncContext): Promise<ImportedRun[]>;
+  syncNow?(context: SyncContext): Promise<ImportedRun[]>;
 }
