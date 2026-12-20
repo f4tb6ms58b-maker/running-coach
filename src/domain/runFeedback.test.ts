@@ -11,6 +11,11 @@ describe("runFeedback", () => {
   it("praises a run on distance and pace", () => {
     expect(runFeedback(done(6, 345), easy, range, "2026-12-21").tone).toBe("good");
   });
+  it("says nothing about pace for a run marked done without numbers", () => {
+    const f = runFeedback({ ...done(6, 300), unmeasured: true }, easy, range, "2026-12-21");
+    expect(f.tone).toBe("good");
+    expect(f.headline).not.toContain("מהר");
+  });
   it("warns when an easy run was too fast", () => {
     const f = runFeedback(done(6, 300), easy, range, "2026-12-21");
     expect(f.tone).toBe("warn");

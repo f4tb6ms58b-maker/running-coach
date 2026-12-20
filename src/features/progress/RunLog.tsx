@@ -24,7 +24,7 @@ export function RunLog({ plan, completed, model, open }: Props) {
           const planned = r.plannedRunId ? byId.get(r.plannedRunId) : undefined;
           const pace = paceSecPerKm(r.distanceKm, r.durationSec);
           const target = planned && targetPace(planned, model.paces);
-          const verdict = target ? classifyPace(pace, target) : undefined;
+          const verdict = target && !r.unmeasured ? classifyPace(pace, target) : undefined;
           return (
             <li key={r.id}>
               <button
@@ -37,10 +37,15 @@ export function RunLog({ plan, completed, model, open }: Props) {
                   <span className="muted">{formatDate(r.date)}{r.source && (r.source.startsWith("garmin:") ? " · ⌚ Garmin" : " · ⌚ מהשעון")}{r.metrics?.avgHr && ` · דופק ${r.metrics.avgHr}`}</span>
                 </span>
                 <span className="log-nums">
-                  <span>{r.distanceKm} ק"מ · <bdi dir="ltr">{formatDuration(r.durationSec)}</bdi></span>
-                  <span className="muted">
-                    <bdi dir="ltr">{formatPace(pace)}</bdi>/ק"מ · עומס {Math.round(model.runStress.get(r.id)?.tss ?? 0)}
-                  </span>
+                  {r.unmeasured ? <>
+                    <span>{r.distanceKm} ק"מ לפי התוכנית</span>
+                    <span className="muted">בוצע בלי מדידה · עומס {Math.round(model.runStress.get(r.id)?.tss ?? 0)}</span>
+                  </> : <>
+                    <span>{r.distanceKm} ק"מ · <bdi dir="ltr">{formatDuration(r.durationSec)}</bdi></span>
+                    <span className="muted">
+                      <bdi dir="ltr">{formatPace(pace)}</bdi>/ק"מ · עומס {Math.round(model.runStress.get(r.id)?.tss ?? 0)}
+                    </span>
+                  </>}
                   {r.best && (
                     <span className="muted small">
                       הקטע המהיר: {r.best.distanceKm} ק"מ ב-<bdi dir="ltr">{formatPace(r.best.durationSec / r.best.distanceKm)}</bdi>/ק"מ

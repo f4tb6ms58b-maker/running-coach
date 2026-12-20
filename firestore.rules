@@ -96,7 +96,8 @@ service cloud.firestore {
       match /runs/{runId} {
         function validRun(r) {
           return r.keys().hasAll(['date', 'distanceKm', 'durationSec'])
-            && r.keys().hasOnly(['plannedRunId', 'date', 'distanceKm', 'durationSec', 'feel', 'notes', 'source', 'best', 'metrics'])
+            && r.keys().hasOnly(['plannedRunId', 'date', 'distanceKm', 'durationSec', 'feel', 'notes', 'source', 'best', 'metrics', 'unmeasured'])
+            && (!('unmeasured' in r) || r.unmeasured == true)
             && (!('source' in r) || (r.source is string && r.source.size() <= 80))
             && (!('best' in r) || validEffort(r.best.distanceKm, r.best.durationSec, r.best))
             && (!('metrics' in r) || validMetrics(r.metrics))

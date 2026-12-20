@@ -16,6 +16,13 @@ export interface RunFeedback {
 
 /** Turns a logged run into a sentence a runner understands, instead of bare numbers. */
 export function runFeedback(done: CompletedRun, planned: PlannedRun | undefined, target: PaceRange | undefined, today: string): RunFeedback {
+  if (done.unmeasured) {
+    return {
+      tone: "good",
+      headline: "האימון סומן כבוצע.",
+      tip: "בלי מרחק וזמן, העומס נספר לפי התוכנית והכושר לא מתעדכן מהאימון הזה. כדי להוסיף נתונים, מוחקים את התיעוד ומתעדים מחדש.",
+    };
+  }
   const pace = paceSecPerKm(done.distanceKm, done.durationSec);
   const status = compliance(planned, done, today);
   const verdict = target ? classifyPace(pace, target) : undefined;

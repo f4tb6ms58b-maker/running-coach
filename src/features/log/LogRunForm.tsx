@@ -12,18 +12,23 @@ interface Props {
   planned?: PlannedRun;
   date: string;
   paces: TrainingPaces;
+  /** The planned run's expected time; with it the run can be marked done without a distance or time. */
+  expectedSec?: number;
   onSave: (run: Omit<CompletedRun, "id">) => void;
 }
 
 const FEELS: Feel[] = [1, 2, 3, 4, 5];
 
-export function LogRunForm({ planned, date: initialDate, paces, onSave }: Props) {
+export function LogRunForm({ planned, date: initialDate, paces, expectedSec, onSave }: Props) {
   const [date, setDate] = useState(initialDate);
   const [distance, setDistance] = useState(planned ? String(planned.distanceKm) : "");
   const [duration, setDuration] = useState("");
   const [feel, setFeel] = useState<Feel | undefined>();
   const [notes, setNotes] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const canSkipNumbers = planned !== undefined && expectedSec !== undefined && expectedSec > 0;
+  const [unmeasured, setUnmeasured] = useState(false);
+  const noNumbers = canSkipNumbers && unmeasured;
 
   const km = Number(distance);
   const sec = parseDuration(duration);
@@ -31,6 +36,10 @@ export function LogRunForm({ planned, date: initialDate, paces, onSave }: Props)
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (noNumbers && planned && expectedSec) {
+      setError(null);
+      return onSave({ plannedRunId: planned.id, date, distanceKm: planned.distanceKm, durationSec: Math.round(expectedSec), unmeasured: true, feel, notes: notes.trim() || undefined });
+    }
     if (!(km > 0)) return setError("יש להזין מרחק");
     if (km > 250) return setError('מרחק עד 250 ק"מ');
     if (!sec) return setError("זמן בפורמט דקות:שניות או שעות:דקות:שניות");
@@ -42,7 +51,13 @@ export function LogRunForm({ planned, date: initialDate, paces, onSave }: Props)
   return (
     <form className="stack" onSubmit={submit} noValidate>
       <h3>תיעוד</h3>
-      {planned && (
+      {canSkipNumbers && (
+        <label className="check">
+          <input type="checkbox" checked={unmeasured} onChange={(e) => { setUnmeasured(e.target.checked); setError(null); }} />
+          ביצעתי, בלי מרחק וזמן
+        </label>
+      )}
+      {planned && !noNumbers && (
         <p className="muted small">
           {planned.type === "quality" && planned.session
             ? <>קצב החלקים המהירים: <PaceRangeText range={paces.zones[SESSION_INFO[planned.session].zone]} /> דק'/ק"מ. רשום את המרחק והזמן של כל האימון, כולל חימום ושחרור.</>
@@ -55,12 +70,14 @@ export function LogRunForm({ planned, date: initialDate, paces, onSave }: Props)
         <Field label="תאריך">
           <input id="log-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
         </Field>
+        {!noNumbers && <>
         <Field label='מרחק (ק"מ)'>
           <input id="log-distance" type="number" inputMode="decimal" step="0.1" value={distance} onChange={(e) => setDistance(e.target.value)} />
         </Field>
         <Field label="זמן" hint={pace ? `קצב ${pace} דק'/ק"מ` : "למשל 32:15"}>
           <input id="log-duration" inputMode="numeric" dir="ltr" placeholder="mm:ss" value={duration} onChange={(e) => setDuration(e.target.value)} />
         </Field>
+        </>}
       </div>
       <Field label="איך הרגיש?" group hint={feel ? FEEL_LABEL[feel] : undefined}>
         <div className="segmented feel">
@@ -75,7 +92,7 @@ export function LogRunForm({ planned, date: initialDate, paces, onSave }: Props)
         <input id="log-notes" maxLength={2000} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="מסלול, מזג אוויר, כאבים…" />
       </Field>
       {error && <p className="error" role="alert">{error}</p>}
-      <button type="submit" className="primary">שמירת ריצה</button>
+      <button type="submit" className="primary">{noNumbers ? "סימון כבוצע" : "שמירת ריצה"}</button>
     </form>
   );
 }

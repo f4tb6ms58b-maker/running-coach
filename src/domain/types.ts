@@ -95,6 +95,11 @@ export interface CompletedRun {
   best?: { distanceKm: number; durationSec: number };
   /** What the watch measured beyond distance and time (imported runs only; any part may be missing). */
   metrics?: RunMetrics;
+  /**
+   * Marked as done without a distance or time. distanceKm and durationSec then hold the plan's
+   * figures, so weekly volume and load stay sensible, but no pace or fitness is read from it.
+   */
+  unmeasured?: true;
 }
 
 /** Sensor data from a watch. Every field is optional: no heart-rate strap, no GPS, no barometer. */

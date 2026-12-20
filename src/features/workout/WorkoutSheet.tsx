@@ -104,12 +104,12 @@ export function WorkoutSheet({ target, plan, completed, model, actions, garmin, 
         <>
           <GarminExport run={run} workout={workout} garmin={garmin} actions={actions} />
           {run.date <= model.today ? (
-            <LogRunForm key={run.id} planned={run} date={run.date} paces={model.paces} onSave={(r) => actions.logRun(r)} />
+            <LogRunForm key={run.id} planned={run} date={run.date} paces={model.paces} expectedSec={expected?.durationSec} onSave={(r) => actions.logRun(r)} />
           ) : (
             // A future workout: logging is the exception (ran it early), so keep it out of the way.
             <details className="move">
               <summary>רצתי את האימון הזה מוקדם</summary>
-              <LogRunForm key={run.id} planned={run} date={model.today} paces={model.paces} onSave={(r) => actions.logRun(r)} />
+              <LogRunForm key={run.id} planned={run} date={model.today} paces={model.paces} expectedSec={expected?.durationSec} onSave={(r) => actions.logRun(r)} />
             </details>
           )}
         </>

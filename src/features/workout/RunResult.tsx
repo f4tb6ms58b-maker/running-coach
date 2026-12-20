@@ -41,6 +41,12 @@ export function RunResult({ run, stress, target, planned, today, candidates, onL
         <strong>{feedback.headline}</strong>
         {feedback.tip && <p>{feedback.tip}</p>}
       </div>
+      {run.unmeasured ? (
+        <div className="stats">
+          <StatTile label="מרחק" value={`${run.distanceKm} ק"מ`} sub="לפי התוכנית" />
+          <StatTile label={<>עומס <InfoTip term="load" /></>} value={Math.round(stress?.tss ?? 0)} sub="משוער" />
+        </div>
+      ) : (<>
       <div className="stats">
         <StatTile label="מרחק" value={`${run.distanceKm} ק"מ`} />
         <StatTile label="זמן" value={<bdi dir="ltr">{formatDuration(run.durationSec)}</bdi>} />
@@ -57,6 +63,7 @@ export function RunResult({ run, stress, target, planned, today, candidates, onL
           {target && <> · קצב יעד <bdi dir="ltr">{formatPace(target.fastSecPerKm)}–{formatPace(target.slowSecPerKm)}</bdi></>}
         </p>
       )}
+      </>)}
       {m && (m.avgHr || m.elevationGainM !== undefined || m.calories) && (
         <div className="stats">
           {m.avgHr && <StatTile label="דופק ממוצע" value={m.avgHr} sub={m.maxHr ? `מקסימום ${m.maxHr}` : undefined} />}
@@ -67,7 +74,8 @@ export function RunResult({ run, stress, target, planned, today, candidates, onL
       {(run.feel || run.notes) && (
         <p className="muted">{run.feel && FEEL_LABEL[run.feel]}{run.feel && run.notes && " · "}{run.notes}</p>
       )}
-      {onLink && planned && (
+      {/* Unlinked, a run marked done without numbers would be a free run made of the plan's figures. */}
+      {onLink && planned && !run.unmeasured && (
         <button type="button" className="link" onClick={() => onLink(null)}>זו לא הריצה של האימון הזה (ניתוק)</button>
       )}
       {onLink && !planned && candidates && candidates.length > 0 && (

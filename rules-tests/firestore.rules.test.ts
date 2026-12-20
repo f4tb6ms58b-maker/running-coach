@@ -171,6 +171,10 @@ describe("watch imports and recent runs", () => {
     await assertFails(addDoc(collection(dana(), "trainees/dana/runs"), { ...run, best: { distanceKm: -5, durationSec: 1320 } }));
     await assertFails(addDoc(collection(dana(), "trainees/dana/runs"), { ...run, source: "x".repeat(81) }));
   });
+  it("a run may be marked done without being measured", async () => {
+    await assertSucceeds(addDoc(collection(dana(), "trainees/dana/runs"), { ...run, unmeasured: true }));
+    await assertFails(addDoc(collection(dana(), "trainees/dana/runs"), { ...run, unmeasured: "yes" }));
+  });
   it("the profile may hold a recent run of any distance", async () => {
     await assertSucceeds(updateDoc(doc(dana(), "trainees/dana"), { profile: { ...profile, baseRun: { distanceKm: 10, timeSec: 3150 } } }));
     await assertFails(updateDoc(doc(dana(), "trainees/dana"), { profile: { ...profile, baseRun: { distanceKm: 10, timeSec: "fast" } } }));

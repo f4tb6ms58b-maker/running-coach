@@ -96,7 +96,7 @@ export function estimateFitness(
   const from = addDays(today, -FITNESS_WINDOW_DAYS);
 
   const evidence = completed
-    .filter((r) => r.date > from && r.date <= today)
+    .filter((r) => r.date > from && r.date <= today && !r.unmeasured)
     .flatMap((r) => runEvidence(r, r.plannedRunId ? plannedById.get(r.plannedRunId) : undefined));
 
   const proven = Math.max(baseline.vdot, ...evidence.filter((e) => e.method !== "tempo").map((e) => e.vdot));

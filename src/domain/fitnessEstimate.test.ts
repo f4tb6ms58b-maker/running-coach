@@ -64,6 +64,11 @@ describe("estimateFitness", () => {
     expect(f.evidence?.method).toBe("effort");
   });
 
+  it("ignores a run marked done without being measured", () => {
+    const marked = run({ plannedRunId: "t1", distanceKm: 10, durationSec: 47 * 60, unmeasured: true });
+    expect(estimateFitness(athlete, [marked], planned, today).vdot).toBe(base);
+  });
+
   it("is not lowered by slow easy runs", () => {
     const easy = run({ plannedRunId: "e1", distanceKm: 6, durationSec: 6 * 7 * 60 });
     expect(estimateFitness(athlete, [easy], planned, today).vdot).toBe(base);
