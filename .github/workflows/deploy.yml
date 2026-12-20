@@ -53,13 +53,13 @@ jobs:
         uses: google-github-actions/auth@v2
         with:
           credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
-          token_format: access_token
       - name: Publish firestore.rules (only when changed)
         if: env.HAS_KEY == 'true'
-        env:
-          TOKEN: ${{ steps.auth.outputs.access_token }}
         run: |
           set -euo pipefail
+          # A token straight from the key file (no extra Google APIs needed).
+          gcloud auth activate-service-account --key-file="$GOOGLE_APPLICATION_CREDENTIALS" --quiet
+          TOKEN=$(gcloud auth print-access-token)
           API=https://firebaserules.googleapis.com/v1/projects/$PROJECT
           H="Authorization: Bearer $TOKEN"
           current=$(curl -sf -H "$H" "$API/releases/cloud.firestore" | jq -r '.rulesetName // empty' || true)
