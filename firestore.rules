@@ -3,6 +3,7 @@ rules_version = '2';
 // צעד · accounts: trainees and coaches.
 // Everyone signs in with a username and password. A trainee reads and changes their own data;
 // the coach they picked reads and changes it too. Nobody else sees it.
+// Published automatically by the "rules" job in .github/workflows/deploy.yml.
 service cloud.firestore {
   match /databases/{database}/documents {
 
