@@ -27,6 +27,7 @@ import {
   collection,
   connectFirestoreEmulator,
   deleteDoc,
+  deleteField,
   doc,
   getDoc,
   getDocs,
@@ -149,6 +150,7 @@ function traineeStore(db: Firestore, uid: string, author: Account): AthleteStore
     savePlan: (plan) => settle(updateDoc(ref, { plan: { ...plan, athleteId: uid } })),
     addRun: (run) => settle(addDoc(runs, run)),
     deleteRun: (runId) => settle(deleteDoc(doc(runs, runId))),
+    linkRun: (runId, plannedRunId) => settle(updateDoc(doc(runs, runId), { plannedRunId: plannedRunId ?? deleteField() })),
   };
 }
 

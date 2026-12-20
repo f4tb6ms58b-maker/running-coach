@@ -99,6 +99,17 @@ export const localStore: AthleteStore & LocalExtras = {
     write(KEYS.completed, read<CompletedRun[]>(KEYS.completed, []).filter((r) => r.id !== id));
     emit();
   },
+  async linkRun(id, plannedRunId) {
+    write(
+      KEYS.completed,
+      read<CompletedRun[]>(KEYS.completed, []).map((r) => {
+        if (r.id !== id) return r;
+        const { plannedRunId: _old, ...rest } = r;
+        return plannedRunId ? { ...rest, plannedRunId } : rest;
+      }),
+    );
+    emit();
+  },
   exportData: () => serializeBackup(snapshot()),
   importData(text) {
     const backup = parseBackup(text);

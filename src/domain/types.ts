@@ -93,4 +93,17 @@ export interface CompletedRun {
   source?: string;
   /** Fastest continuous stretch inside the run (from a watch file), when it says more about fitness than the whole run. */
   best?: { distanceKm: number; durationSec: number };
+  /** What the watch measured beyond distance and time (imported runs only; any part may be missing). */
+  metrics?: RunMetrics;
+}
+
+/** Sensor data from a watch. Every field is optional: no heart-rate strap, no GPS, no barometer. */
+export interface RunMetrics {
+  avgHr?: number;
+  maxHr?: number;
+  /** Total climb, metres. */
+  elevationGainM?: number;
+  calories?: number;
+  /** Laps or splits as the watch recorded them. */
+  laps?: { distanceKm: number; durationSec: number }[];
 }

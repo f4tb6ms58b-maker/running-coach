@@ -1,3 +1,4 @@
+import type { RunMetrics } from "./types";
 import { vdotFromRace } from "./vdot";
 
 /** One run read from a watch file or from intervals.icu, before it is logged. */
@@ -11,6 +12,7 @@ export interface ImportedRun {
   source: string;
   /** Fastest continuous stretch of 3/5/10 km inside the run, when the file has a track. */
   best?: { distanceKm: number; durationSec: number };
+  metrics?: RunMetrics;
 }
 
 /** A point on the track: seconds since the start and metres covered. */

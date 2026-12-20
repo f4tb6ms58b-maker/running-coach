@@ -1,4 +1,5 @@
 import type { Athlete, CompletedRun, TrainingPlan } from "../domain/types";
+import type { GarminProvider } from "../integrations/garmin/types";
 
 export interface AthleteData {
   athlete: Athlete | null;
@@ -34,6 +35,10 @@ export interface AthleteStore {
   savePlan(plan: TrainingPlan): Promise<void>;
   addRun(run: Omit<CompletedRun, "id">): Promise<void>;
   deleteRun(id: string): Promise<void>;
+  /** Link a logged run to a planned workout, or unlink it (null). */
+  linkRun(id: string, plannedRunId: string | null): Promise<void>;
+  /** Garmin for this athlete, when the build has it on (VITE_GARMIN_MODE). */
+  readonly garmin?: GarminProvider;
   /** Present on the shared page: who changed what. */
   readonly activity?: ActivityLog;
 }

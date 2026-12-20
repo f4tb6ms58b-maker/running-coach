@@ -39,6 +39,7 @@ export function planImport(imported: ImportedRun[], completed: CompletedRun[], p
       source: run.source,
       ...(match ? { plannedRunId: match.id } : {}),
       ...(run.best ? { best: run.best } : {}),
+      ...(run.metrics && Object.keys(run.metrics).length ? { metrics: run.metrics } : {}),
     });
   }
   return { add, duplicates };

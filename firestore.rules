@@ -96,16 +96,37 @@ service cloud.firestore {
       match /runs/{runId} {
         function validRun(r) {
           return r.keys().hasAll(['date', 'distanceKm', 'durationSec'])
-            && r.keys().hasOnly(['plannedRunId', 'date', 'distanceKm', 'durationSec', 'feel', 'notes', 'source', 'best'])
+            && r.keys().hasOnly(['plannedRunId', 'date', 'distanceKm', 'durationSec', 'feel', 'notes', 'source', 'best', 'metrics'])
             && (!('source' in r) || (r.source is string && r.source.size() <= 80))
             && (!('best' in r) || validEffort(r.best.distanceKm, r.best.durationSec, r.best))
+            && (!('metrics' in r) || validMetrics(r.metrics))
             && r.date is string && r.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
             && r.distanceKm is number && r.distanceKm > 0 && r.distanceKm <= 400
             && r.durationSec is number && r.durationSec > 0 && r.durationSec <= 360000
             && (!('notes' in r) || (r.notes is string && r.notes.size() <= 2000));
         }
+        // Sensor data from a watch; every part optional.
+        function validMetrics(m) {
+          return m is map && m.keys().hasOnly(['avgHr', 'maxHr', 'elevationGainM', 'calories', 'laps'])
+            && (!('avgHr' in m) || (m.avgHr is number && m.avgHr > 0 && m.avgHr < 260))
+            && (!('maxHr' in m) || (m.maxHr is number && m.maxHr > 0 && m.maxHr < 260))
+            && (!('elevationGainM' in m) || (m.elevationGainM is number && m.elevationGainM >= 0 && m.elevationGainM <= 20000))
+            && (!('calories' in m) || (m.calories is number && m.calories >= 0 && m.calories <= 20000))
+            && (!('laps' in m) || (m.laps is list && m.laps.size() <= 200));
+        }
         allow read, delete: if canUse();
         allow create: if canUse() && validRun(request.resource.data);
+        // Link to a planned workout, or unlink: nothing else about a logged run changes.
+        allow update: if canUse()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['plannedRunId'])
+          && (!('plannedRunId' in request.resource.data) || (request.resource.data.plannedRunId is string && request.resource.data.plannedRunId.size() <= 80));
+      }
+
+      // Garmin connection status and workout export states: written by the server only
+      // (Cloud Functions, which bypass these rules); the trainee and their coach read them.
+      match /garmin/{docId} {
+        allow read: if canUse();
+        allow write: if false;
       }
 
       // Who changed what: append-only, signed by the author, stamped by the server.
@@ -119,6 +140,11 @@ service cloud.firestore {
           && request.resource.data.at == request.time;
       }
     }
+
+    // Garmin tokens, OAuth handshakes and the Garmin-user-to-trainee index: server only.
+    match /garminConnections/{uid} { allow read, write: if false; }
+    match /garminUsers/{garminUserId} { allow read, write: if false; }
+    match /garminOauthStates/{state} { allow read, write: if false; }
 
     // athletes/{id}: plans from the old shared links. Read-only, by id, so a signed-in trainee
     // can move theirs into their account. No new ones, no changes.

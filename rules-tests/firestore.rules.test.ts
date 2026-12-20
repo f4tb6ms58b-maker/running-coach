@@ -5,7 +5,7 @@
 import { readFileSync } from "node:fs";
 import { type RulesTestEnvironment, assertFails, assertSucceeds, initializeTestEnvironment } from "@firebase/rules-unit-testing";
 import {
-  addDoc, collection, deleteDoc, doc, getDoc, getDocs, query, serverTimestamp, setDoc, updateDoc, where, writeBatch,
+  addDoc, collection, deleteDoc, deleteField, doc, getDoc, getDocs, query, serverTimestamp, setDoc, updateDoc, where, writeBatch,
 } from "firebase/firestore";
 import { afterAll, beforeAll, beforeEach, describe, it } from "vitest";
 
@@ -174,6 +174,36 @@ describe("watch imports and recent runs", () => {
   it("the profile may hold a recent run of any distance", async () => {
     await assertSucceeds(updateDoc(doc(dana(), "trainees/dana"), { profile: { ...profile, baseRun: { distanceKm: 10, timeSec: 3150 } } }));
     await assertFails(updateDoc(doc(dana(), "trainees/dana"), { profile: { ...profile, baseRun: { distanceKm: 10, timeSec: "fast" } } }));
+  });
+});
+
+describe("Garmin", () => {
+  it("a run may carry watch metrics; any part may be missing, nonsense is refused", async () => {
+    const runs = collection(dana(), "trainees/dana/runs");
+    await assertSucceeds(addDoc(runs, { ...run, source: "garmin:123", metrics: { avgHr: 150, maxHr: 172, elevationGainM: 40, calories: 380, laps: [{ distanceKm: 1, durationSec: 330 }] } }));
+    await assertSucceeds(addDoc(runs, { ...run, metrics: {} }));
+    await assertFails(addDoc(runs, { ...run, metrics: { avgHr: 400 } }));
+    await assertFails(addDoc(runs, { ...run, metrics: { power: 250 } }));
+  });
+  it("trainee and coach link and unlink a logged run, and change nothing else that way", async () => {
+    await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), "trainees/dana/runs/x"), run));
+    await assertSucceeds(updateDoc(doc(dana(), "trainees/dana/runs/x"), { plannedRunId: "r1" }));
+    await assertSucceeds(updateDoc(doc(coachA(), "trainees/dana/runs/x"), { plannedRunId: deleteField() }));
+    await assertFails(updateDoc(doc(dana(), "trainees/dana/runs/x"), { distanceKm: 42 }));
+    await assertFails(updateDoc(doc(rami(), "trainees/dana/runs/x"), { plannedRunId: "r1" }));
+  });
+  it("connection status and export states: trainee and coach read, nobody writes", async () => {
+    await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), "trainees/dana/garmin/connection"), { status: "connected" }));
+    await assertSucceeds(getDoc(doc(dana(), "trainees/dana/garmin/connection")));
+    await assertSucceeds(getDoc(doc(coachA(), "trainees/dana/garmin/connection")));
+    await assertFails(getDoc(doc(rami(), "trainees/dana/garmin/connection")));
+    await assertFails(setDoc(doc(dana(), "trainees/dana/garmin/connection"), { status: "connected" }));
+  });
+  it("tokens, handshakes and the user index are out of reach", async () => {
+    await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), "garminConnections/dana"), { token: "secret" }));
+    await assertFails(getDoc(doc(dana(), "garminConnections/dana")));
+    await assertFails(setDoc(doc(dana(), "garminUsers/g1"), { uid: "dana" }));
+    await assertFails(setDoc(doc(dana(), "garminOauthStates/s1"), { uid: "dana" }));
   });
 });
 
