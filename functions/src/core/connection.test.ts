@@ -26,7 +26,7 @@ describe("finishConnect", () => {
     const c = s.mem.conns.get("t1")!;
     expect(c).toMatchObject({ garminUserId: "g-1", accessToken: "sealed(a1)", refreshToken: "sealed(r1)", permissions: ["WORKOUT_IMPORT"] });
     expect(s.mem.index.get("g-1")).toBe("t1");
-    expect(s.mem.status.get("t1")).toEqual({ status: "connected" });
+    expect(s.mem.status.get("t1")).toEqual({ status: "connected", permissions: ["WORKOUT_IMPORT"] });
   });
 
   it("uses a state once (CSRF / replay)", async () => {

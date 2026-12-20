@@ -14,5 +14,7 @@ export const APP_URL = defineString("APP_URL");
 export const GARMIN_CLIENT_SECRET = defineSecret("GARMIN_CLIENT_SECRET");
 /** 32 random bytes, base64: seals tokens at rest. */
 export const GARMIN_TOKEN_KEY = defineSecret("GARMIN_TOKEN_KEY");
+/** Long random string in the push URL given to Garmin, so nobody else can post to it. */
+export const GARMIN_PUSH_TOKEN = defineSecret("GARMIN_PUSH_TOKEN");
 
 export const REGION = "europe-west1";

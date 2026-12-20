@@ -1,6 +1,8 @@
 import { type Firestore, FieldValue } from "firebase-admin/firestore";
 import type { PendingHandshake, Repo, StatusDoc, StoredConnection } from "./core/connection";
 import { HOURLY_QUOTA, type ExportRepo, type StoredExport } from "./core/exports";
+import type { ActivityRepo } from "./core/push";
+import type { CompletedRun, PlannedRun } from "../../src/domain/types";
 
 /**
  * Where the server keeps Garmin data (all out of the browser's reach, see firestore.rules):
@@ -66,9 +68,15 @@ export function firestoreRepo(db: Firestore): Repo {
       return typeof uid === "string" ? uid : null;
     },
     async setStatus(uid, s: StatusDoc) {
-      // Fields not given are cleared, except the last sync time, which stays.
+      // The message is cleared when not given; the last sync time and permissions stay.
       await db.doc(`trainees/${uid}/garmin/connection`).set(
-        { status: s.status, message: s.message ?? FieldValue.delete(), ...(s.lastSyncAt ? { lastSyncAt: s.lastSyncAt } : {}), updatedAt: Date.now() },
+        {
+          status: s.status,
+          message: s.message ?? FieldValue.delete(),
+          ...(s.lastSyncAt ? { lastSyncAt: s.lastSyncAt } : {}),
+          ...(s.permissions ? { permissions: s.permissions } : {}),
+          updatedAt: Date.now(),
+        },
         { merge: true },
       );
     },
@@ -108,6 +116,40 @@ export function firestoreExportRepo(db: Firestore): ExportRepo {
         tx.set(q, { windowStart: fresh ? now : start, count: count + 1 });
         return true;
       });
+    },
+  };
+}
+
+export function firestoreActivityRepo(db: Firestore): ActivityRepo {
+  const status = (uid: string) => db.doc(`trainees/${uid}/garmin/connection`);
+  return {
+    async plannedRuns(uid) {
+      const runs = (await db.doc(`trainees/${uid}`).get()).get("plan.runs");
+      return Array.isArray(runs) ? (runs as PlannedRun[]) : [];
+    },
+    async runsOn(uid, dates) {
+      const out: CompletedRun[] = [];
+      // "in" takes up to 30 values; a push covers a few days at most.
+      for (let i = 0; i < dates.length; i += 30) {
+        const snap = await db.collection(`trainees/${uid}/runs`).where("date", "in", dates.slice(i, i + 30)).get();
+        snap.forEach((doc) => out.push({ id: doc.id, ...(doc.data() as Omit<CompletedRun, "id">) }));
+      }
+      return out;
+    },
+    async createRun(uid, id, run) {
+      try {
+        await db.doc(`trainees/${uid}/runs/${id}`).create(run);
+        return true;
+      } catch (e) {
+        if ((e as { code?: number }).code === 6) return false; // ALREADY_EXISTS
+        throw e;
+      }
+    },
+    async touchSync(uid, at) {
+      await status(uid).set({ lastSyncAt: at }, { merge: true });
+    },
+    async setPermissions(uid, permissions) {
+      await status(uid).set({ permissions, updatedAt: Date.now() }, { merge: true });
     },
   };
 }

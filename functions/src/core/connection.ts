@@ -18,6 +18,8 @@ export interface StatusDoc {
   status: "connected" | "disconnected" | "token_expired" | "error";
   lastSyncAt?: number;
   message?: string;
+  /** What the trainee allowed at Garmin (e.g. WORKOUT_IMPORT, ACTIVITY_EXPORT). */
+  permissions?: string[];
 }
 
 export interface PendingHandshake {
@@ -91,7 +93,7 @@ export async function finishConnect(d: Deps, q: { code?: string; state?: string;
       permissions,
       connectedAt: d.now(),
     });
-    await d.repo.setStatus(h.uid, { status: "connected" });
+    await d.repo.setStatus(h.uid, { status: "connected", permissions });
     return "connected";
   } catch (e) {
     console.error("garmin connect failed", e instanceof GarminHttpError ? `${e.status} ${e.detail}` : e);

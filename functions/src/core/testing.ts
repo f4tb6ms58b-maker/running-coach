@@ -3,6 +3,8 @@ import type { Sealer } from "./crypto";
 import type { ExportDeps, ExportRepo, StoredExport } from "./exports";
 import { HOURLY_QUOTA } from "./exports";
 import type { GarminClient, Tokens } from "./garminClient";
+import type { ActivityRepo, PushDeps } from "./push";
+import type { CompletedRun, PlannedRun } from "../../../src/domain/types";
 
 /** In-memory stand-ins for Firestore, Garmin and the token key, shared by the tests. */
 
@@ -72,6 +74,26 @@ export function memoryExports() {
   return { repo, docs };
 }
 
+export function memoryActivities() {
+  const planned = new Map<string, PlannedRun[]>();
+  const runs = new Map<string, CompletedRun[]>();
+  const synced = new Map<string, number>();
+  const permissions = new Map<string, string[]>();
+  const repo: ActivityRepo = {
+    plannedRuns: async (uid) => planned.get(uid) ?? [],
+    runsOn: async (uid, dates) => (runs.get(uid) ?? []).filter((r) => dates.includes(r.date)),
+    createRun: async (uid, id, run) => {
+      const list = runs.get(uid) ?? [];
+      if (list.some((r) => r.id === id)) return false;
+      runs.set(uid, [...list, { id, ...run }]);
+      return true;
+    },
+    touchSync: async (uid, at) => void synced.set(uid, at),
+    setPermissions: async (uid, p) => void permissions.set(uid, p),
+  };
+  return { repo, planned, runs, synced, permissions };
+}
+
 export const fakeSealer: Sealer = {
   seal: (p) => `sealed(${p})`,
   open: (s) => {
@@ -116,8 +138,9 @@ export function setup(garminOverrides: Partial<GarminClient> = {}) {
     ...garminOverrides,
   } as GarminClient;
   const ex = memoryExports();
-  const d: ExportDeps = { repo: mem.repo, exports: ex.repo, garmin, sealer: fakeSealer, now: () => clock };
-  return { d, mem, ex, log, tick: (ms: number) => (clock += ms) };
+  const act = memoryActivities();
+  const d: ExportDeps & PushDeps = { repo: mem.repo, exports: ex.repo, activities: act.repo, garmin, sealer: fakeSealer, now: () => clock };
+  return { d, mem, ex, act, log, tick: (ms: number) => (clock += ms) };
 }
 
 

@@ -6,8 +6,9 @@ import { NotAllowed, disconnect, finishConnect, startConnect } from "./core/conn
 import { BadRequest, TooMany, exportWorkout, removeExport, type ExportDeps } from "./core/exports";
 import { sealer } from "./core/crypto";
 import { garminClient } from "./core/garminClient";
-import { firestoreExportRepo, firestoreRepo } from "./firestoreRepo";
-import { APP_URL, GARMIN_CLIENT_ID, GARMIN_CLIENT_SECRET, GARMIN_REDIRECT_URI, GARMIN_TOKEN_KEY, REGION } from "./config";
+import { firestoreActivityRepo, firestoreExportRepo, firestoreRepo } from "./firestoreRepo";
+import { handlePush, tokenMatches, type PushDeps } from "./core/push";
+import { APP_URL, GARMIN_CLIENT_ID, GARMIN_CLIENT_SECRET, GARMIN_PUSH_TOKEN, GARMIN_REDIRECT_URI, GARMIN_TOKEN_KEY, REGION } from "./config";
 
 initializeApp();
 setGlobalOptions({ region: REGION, maxInstances: 5 });
@@ -15,11 +16,12 @@ setGlobalOptions({ region: REGION, maxInstances: 5 });
 const secrets = [GARMIN_CLIENT_SECRET, GARMIN_TOKEN_KEY];
 
 /** Built per request: secrets are only readable at run time, not when the module loads. */
-function deps(): ExportDeps {
+function deps(): ExportDeps & PushDeps {
   const db = getFirestore();
   return {
     repo: firestoreRepo(db),
     exports: firestoreExportRepo(db),
+    activities: firestoreActivityRepo(db),
     garmin: garminClient({
       clientId: GARMIN_CLIENT_ID.value(),
       clientSecret: GARMIN_CLIENT_SECRET.value(),
@@ -93,4 +95,31 @@ export const garminRemoveWorkout = onCall({ secrets }, async (req) => {
   const runId = text(req.data, "runId");
   await answer(() => removeExport(deps(), caller, traineeUid, runId));
   return { ok: true };
+});
+
+/**
+ * Garmin pushes here: new activities, users who disconnected in Garmin Connect, and permission
+ * changes. Garmin retries on errors, which is safe: everything here can be received twice.
+ */
+export const garminPush = onRequest({ secrets: [...secrets, GARMIN_PUSH_TOKEN], maxInstances: 3 }, async (req, res) => {
+  if (req.method !== "POST") {
+    res.status(405).end();
+    return;
+  }
+  if (!tokenMatches(req.query.token, GARMIN_PUSH_TOKEN.value())) {
+    res.status(401).end();
+    return;
+  }
+  try {
+    const result = await handlePush(deps(), req.body);
+    console.info("garmin push", result);
+    res.status(200).end();
+  } catch (e) {
+    if (e instanceof RangeError) {
+      res.status(413).end();
+      return;
+    }
+    console.error("garmin push failed", e);
+    res.status(500).end(); // Garmin will send it again
+  }
 });

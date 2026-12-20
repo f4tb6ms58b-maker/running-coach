@@ -15,8 +15,10 @@ export interface GarminConnection {
   status: ConnectionStatus;
   /** Last time activities arrived from Garmin (ms since epoch). */
   lastSyncAt?: number;
-  /** Human-readable detail for "error" and "token_expired". */
+  /** Short reason for "error", "token_expired" or a disconnect made in Garmin Connect. */
   message?: string;
+  /** What the athlete allowed at Garmin (ACTIVITY_EXPORT, WORKOUT_IMPORT...). */
+  permissions?: string[];
 }
 
 /** Where one planned workout stands on Garmin. "Outdated" is not stored: it is a hash mismatch. */
@@ -57,6 +59,8 @@ export interface GarminProvider {
   watchExports(listener: (states: Map<string, ExportState>) => void): () => void;
   /** Creates the workout on Garmin, or replaces the one sent before, and puts it on its date. */
   exportWorkout(request: ExportRequest): Promise<void>;
+  /** The planned run was deleted: take its workout off Garmin. */
+  removeWorkout(runId: string): Promise<void>;
   /**
    * Activities to log now. Live: Garmin pushes them to the server, which logs them itself, so
    * this only refreshes the status and returns nothing. Mock: invents them from the plan.
