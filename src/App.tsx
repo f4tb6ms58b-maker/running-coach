@@ -1,8 +1,12 @@
 import { AthleteApp } from "./features/athlete/AthleteApp";
-import { StartShared } from "./features/share/StartShared";
+import { AuthScreen } from "./features/auth/AuthScreen";
+import { CoachApp } from "./features/coach/CoachApp";
 import { useSession } from "./state/useSession";
 
-/** One page for the runner and the coach alike: everyone with the link sees and changes everything. */
+/**
+ * Local mode: one runner in this browser. With the cloud: sign in; trainees see their own plan
+ * (and pick a coach), coaches see all their trainees and can open and change each one.
+ */
 export function App() {
   const session = useSession();
   switch (session.kind) {
@@ -12,9 +16,12 @@ export function App() {
       return <p className="error-bar" role="alert">{session.message}</p>;
     case "local":
       return <AthleteApp store={session.store} extras={session.extras} />;
-    case "start":
-      return <StartShared create={session.create} />;
-    case "shared":
-      return <AthleteApp store={session.store} share={{ link: session.shareLink, leave: session.leave }} />;
+    case "signedOut":
+      return <AuthScreen auth={session.auth} />;
+    case "account": {
+      const { api } = session;
+      if (api.account.role === "coach") return <CoachApp key={api.account.uid} api={api} />;
+      return <AthleteApp key={api.account.uid} store={api.storeFor(api.account.uid)} account={api} />;
+    }
   }
 }

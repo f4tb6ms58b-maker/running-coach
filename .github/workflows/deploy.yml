@@ -27,9 +27,9 @@ jobs:
       - run: npm test
       # Firebase settings come from .env.production (public by design).
       - run: npm run build
-      - name: Check the shared page is on
+      - name: Check accounts are on
         run: |
-          if grep -q sharedStore dist/assets/index-*.js; then echo "Shared page: on"; else echo "::warning::Shared page is off: Firebase settings missing in .env.production"; fi
+          if grep -q cloudSession dist/assets/index-*.js; then echo "Accounts: on"; else echo "::warning::Accounts are off: Firebase settings missing in .env.production"; fi
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

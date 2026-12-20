@@ -1,13 +1,17 @@
 rules_version = '2';
 
-// צעד · one shared page per plan.
-// No accounts and no roles: the random id in the link is the key. Whoever opens the link
-// (runner or coach) is signed in anonymously and may read and change everything under it.
-// These rules keep out anyone without the id (no listing) and check the data's shape.
+// צעד · accounts: trainees and coaches.
+// Everyone signs in with a username and password. A trainee reads and changes their own data;
+// the coach they picked reads and changes it too. Nobody else sees it.
 service cloud.firestore {
   match /databases/{database}/documents {
 
     function signedIn() { return request.auth != null; }
+    function me() { return request.auth.uid; }
+    function userDoc(uid) { return /databases/$(database)/documents/users/$(uid); }
+    function isCoach(uid) { return exists(userDoc(uid)) && get(userDoc(uid)).data.role == 'coach'; }
+    // A trainee's coach field: nobody, or someone who signed up as a coach.
+    function validCoach(c) { return c == null || (c is string && isCoach(c)); }
 
     function validProfile(p, id) {
       return p == null || (p is map
@@ -28,37 +32,59 @@ service cloud.firestore {
         && p.runs is list && p.runs.size() <= 1000);
     }
 
-    match /athletes/{id} {
-      // Only by id: nobody can list or search other people's plans.
-      allow get: if signedIn();
-      allow list: if false;
+    // users/{uid}: who you are. Coaches are listed for trainees to pick from.
+    match /users/{uid} {
+      allow get: if signedIn() && (me() == uid || resource.data.role == 'coach');
+      // Only coaches can be listed (the query must ask for role == 'coach').
+      allow list: if signedIn() && resource.data.role == 'coach';
+      allow create: if signedIn() && me() == uid
+        && request.resource.data.keys().hasOnly(['username', 'displayName', 'role', 'createdAt'])
+        && request.resource.data.username is string && request.resource.data.username.matches('^[a-z0-9][a-z0-9._-]{2,19}$')
+        && request.resource.data.displayName is string && request.resource.data.displayName.size() > 0 && request.resource.data.displayName.size() <= 40
+        && request.resource.data.role in ['coach', 'athlete']
+        && request.resource.data.createdAt == request.time;
+      // The role and username never change; the display name may.
+      allow update: if signedIn() && me() == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName'])
+        && request.resource.data.displayName is string && request.resource.data.displayName.size() > 0 && request.resource.data.displayName.size() <= 40;
+      allow delete: if false;
+    }
 
-      allow create: if signedIn()
-        && request.resource.data.keys().hasOnly(['profile', 'plan', 'createdAt'])
-        && validProfile(request.resource.data.profile, id)
-        && validPlan(request.resource.data.plan, id);
+    // trainees/{uid}: one trainee's details, plan and runs.
+    match /trainees/{uid} {
+      function isTrainee() { return signedIn() && me() == uid; }
+      function isTheirCoach() { return signedIn() && resource.data.coachUid == me(); }
 
-      allow update: if signedIn()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['profile', 'plan'])
-        && validProfile(request.resource.data.profile, id)
-        && validPlan(request.resource.data.plan, id);
+      allow get: if isTrainee() || isTheirCoach();
+      // A coach lists their trainees (the query must ask for coachUid == their uid).
+      allow list: if signedIn() && resource.data.coachUid == me();
+
+      // Created together with the trainee's user document, at sign-up.
+      allow create: if isTrainee()
+        && getAfter(userDoc(uid)).data.role == 'athlete'
+        && request.resource.data.keys().hasOnly(['profile', 'plan', 'coachUid', 'displayName', 'createdAt'])
+        && validProfile(request.resource.data.profile, uid)
+        && validPlan(request.resource.data.plan, uid)
+        && request.resource.data.coachUid == null
+        && request.resource.data.displayName is string && request.resource.data.displayName.size() <= 40
+        && request.resource.data.createdAt == request.time;
+
+      allow update: if (isTrainee() || isTheirCoach())
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['profile', 'plan', 'coachUid'])
+        && validProfile(request.resource.data.profile, uid)
+        && validPlan(request.resource.data.plan, uid)
+        // The trainee picks (or drops) their coach; a coach can only let go (set it to nobody).
+        && (request.resource.data.coachUid == resource.data.coachUid
+            || (isTrainee() && validCoach(request.resource.data.coachUid))
+            || (isTheirCoach() && request.resource.data.coachUid == null));
 
       allow delete: if false;
 
-      // Who changed what: append-only, short, stamped by the server.
-      match /activity/{itemId} {
-        allow read: if signedIn() && exists(/databases/$(database)/documents/athletes/$(id));
-        allow create: if signedIn() && exists(/databases/$(database)/documents/athletes/$(id))
-          && request.resource.data.keys().hasOnly(['who', 'text', 'at'])
-          && request.resource.data.who is string && request.resource.data.who.size() <= 30
-          && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 300
-          && request.resource.data.at == request.time;
+      function canUse() {
+        return signedIn() && (me() == uid || get(/databases/$(database)/documents/trainees/$(uid)).data.coachUid == me());
       }
 
       match /runs/{runId} {
-        function athleteExists() { return exists(/databases/$(database)/documents/athletes/$(id)); }
-        // existsAfter: the first shared page is created together with its copied runs, in one batch.
-        function athleteExistsAfter() { return existsAfter(/databases/$(database)/documents/athletes/$(id)); }
         function validRun(r) {
           return r.keys().hasAll(['date', 'distanceKm', 'durationSec'])
             && r.keys().hasOnly(['plannedRunId', 'date', 'distanceKm', 'durationSec', 'feel', 'notes'])
@@ -67,8 +93,33 @@ service cloud.firestore {
             && r.durationSec is number && r.durationSec > 0 && r.durationSec <= 360000
             && (!('notes' in r) || (r.notes is string && r.notes.size() <= 2000));
         }
-        allow read, delete: if signedIn() && athleteExists();
-        allow create: if signedIn() && athleteExistsAfter() && validRun(request.resource.data);
+        allow read, delete: if canUse();
+        allow create: if canUse() && validRun(request.resource.data);
+      }
+
+      // Who changed what: append-only, signed by the author, stamped by the server.
+      match /activity/{itemId} {
+        allow read: if canUse();
+        allow create: if canUse()
+          && request.resource.data.keys().hasOnly(['who', 'text', 'at', 'by'])
+          && request.resource.data.by == me()
+          && request.resource.data.who is string && request.resource.data.who.size() <= 30
+          && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 300
+          && request.resource.data.at == request.time;
+      }
+    }
+
+    // athletes/{id}: plans from the old shared links. Read-only, by id, so a signed-in trainee
+    // can move theirs into their account. No new ones, no changes.
+    match /athletes/{id} {
+      allow get: if signedIn();
+      allow list, create, update, delete: if false;
+      match /runs/{runId} {
+        allow read: if signedIn();
+        allow write: if false;
+      }
+      match /activity/{itemId} {
+        allow read, write: if false;
       }
     }
   }

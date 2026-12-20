@@ -18,7 +18,7 @@ function ago(at: number | null, now: number): string {
 /** Shared page: who changed what, with what is new since you last looked. */
 export function ActivityCard({ log, athleteId }: { log: ActivityLog; athleteId: string }) {
   const [items, setItems] = useState<ActivityItem[] | null>(null);
-  const [who, setWho] = useState(() => prefs.get("who"));
+  const [who, setWho] = useState(() => log.author ?? prefs.get("who"));
   const [custom, setCustom] = useState("");
   const seenKey = `activitySeen.${athleteId}`;
   const [seen, setSeen] = useState(() => Number(prefs.get(seenKey) ?? 0));
@@ -63,7 +63,7 @@ export function ActivityCard({ log, athleteId }: { log: ActivityLog; athleteId: 
         )}
       </div>
       {items === null && <p className="muted small">טוען…</p>}
-      {items?.length === 0 && <p className="muted small">כאן יופיעו שינויים שאתה והשני עושים בתוכנית.</p>}
+      {items?.length === 0 && <p className="muted small">כאן יופיעו שינויים שהמתאמן והמאמן עושים בתוכנית.</p>}
       <ul className="activity">
         {shown.map((i) => (
           <li key={i.id} className={isNew(i) ? "is-new" : ""}>
@@ -73,7 +73,7 @@ export function ActivityCard({ log, athleteId }: { log: ActivityLog; athleteId: 
         ))}
       </ul>
       {(items?.length ?? 0) > 5 && <button type="button" className="link" onClick={() => setAll(!all)}>{all ? "פחות" : "עוד עדכונים"}</button>}
-      <p className="muted small">אתה מופיע כ"{who}". <button type="button" className="link inline" onClick={() => { prefs.set("who", null); setWho(null); }}>שינוי</button></p>
+      {!log.author && <p className="muted small">אתה מופיע כ"{who}". <button type="button" className="link inline" onClick={() => { prefs.set("who", null); setWho(null); }}>שינוי</button></p>}
     </section>
   );
 }

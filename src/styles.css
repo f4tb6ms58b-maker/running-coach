@@ -378,3 +378,16 @@ a.button { display: inline-flex; align-items: center; min-height: 44px; padding:
 .session-about { margin: 0; padding: 10px 12px; border-radius: 10px; background: color-mix(in srgb, var(--t-intervals) 10%, var(--soft)); font-size: 0.92rem; }
 .paces small { font-weight: 400; }
 .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: var(--type); }
+.auth-form { max-width: 460px; margin-inline: auto; width: 100%; }
+.password-row { display: flex; gap: 8px; }
+.password-row input { flex: 1; min-width: 0; }
+.rules { list-style: none; margin: -4px 0 0; padding: 0; display: grid; gap: 2px; font-size: 0.88rem; color: var(--muted); }
+.rules li.ok { color: var(--t-easy); font-weight: 600; }
+.role-pick button { font-size: 1rem; padding: 0.7rem 0.5rem; }
+.trainees, .coach-list { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 8px; }
+.trainee { position: relative; display: grid; gap: 2px; width: 100%; text-align: start; padding: 12px 14px 12px 36px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
+.trainee-name { font-weight: 700; font-size: 1.05rem; }
+.trainee-go { position: absolute; inset-inline-end: 14px; top: 50%; transform: translateY(-50%); font-size: 1.4rem; color: var(--muted); }
+.coach-list button { width: 100%; text-align: start; }
+.coach-bar { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 10px; padding: 8px 14px; background: var(--ink); color: var(--card); font-size: 0.92rem; }
+.coach-bar button { background: transparent; color: inherit; border-color: color-mix(in srgb, var(--card) 40%, transparent); min-height: 34px; padding: 2px 12px; }

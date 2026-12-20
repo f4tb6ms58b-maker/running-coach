@@ -1,6 +1,9 @@
-import { useCallback, useState } from "react";
+import { type ReactNode, useCallback, useState } from "react";
 import { useAthleteData } from "../../state/useAthleteData";
-import type { AthleteStore, LocalExtras } from "../../storage/types";
+import type { AccountApi, AthleteStore, LocalExtras } from "../../storage/types";
+import { AccountCard } from "../account/AccountCard";
+import { CoachPickerCard } from "../account/CoachPickerCard";
+import { LegacyImportCard } from "../account/LegacyImportCard";
 import { PlusIcon } from "../../ui/icons";
 import { NavBar } from "../../ui/NavBar";
 import { useHashRoute } from "../../ui/useHashRoute";
@@ -17,17 +20,19 @@ interface Props {
   store: AthleteStore;
   /** Local mode: backup and reset. */
   extras?: LocalExtras;
-  /** Shared mode: the link runner and coach both use. */
-  share?: { link: string; leave: () => void };
+  /** A signed-in trainee looking at their own data. */
+  account?: AccountApi;
+  /** A coach looking at one of their trainees. */
+  coachView?: { traineeName: string; back: () => void; release?: () => Promise<void> };
 }
 
 /** Everything about the runner: first setup, then today / calendar / progress / profile. */
-export function AthleteApp({ store, extras, share }: Props) {
+export function AthleteApp({ store, extras, account, coachView }: Props) {
   const { data, model, error, actions } = useAthleteData(store);
   const [route, go] = useHashRoute();
   const [sheet, setSheet] = useState<SheetTarget | null>(null);
   const close = useCallback(() => setSheet(null), []);
-  const [showIntro, setShowIntro] = useState(() => !prefs.get("introSeen"));
+  const [showIntro, setShowIntro] = useState(() => !coachView && !prefs.get("introSeen"));
   const doneIntro = () => {
     prefs.set("introSeen", "1");
     setShowIntro(false);
@@ -35,14 +40,29 @@ export function AthleteApp({ store, extras, share }: Props) {
   const intro = showIntro && <Intro onDone={doneIntro} />;
 
   const errorBar = error && <p className="error-bar" role="alert">{error}</p>;
-  if (!data) return <div className="app">{errorBar ?? <p className="loading">טוען…</p>}</div>;
+  const coachBar = coachView && (
+    <div className="coach-bar">
+      <button type="button" onClick={coachView.back}>→ כל המתאמנים</button>
+      <span>
+        מאמן/ת את <strong>{coachView.traineeName}</strong>
+      </span>
+    </div>
+  );
+  if (!data) return <div className="app">{coachBar}{errorBar ?? <p className="loading">טוען…</p>}</div>;
 
   const { athlete, plan, completed } = data;
   if (!athlete || !plan || !model) {
     return (
       <div className="app">
+        {coachBar}
         {errorBar}
         <main>
+          {account && (
+            <div className="screen stack setup-extras">
+              <LegacyImportCard api={account} hasPlan={false} />
+            </div>
+          )}
+          {coachView && !athlete && <p className="notice">{coachView.traineeName} עוד לא מילא/ה פרטים. אפשר למלא כאן בשבילו/ה ולבנות תוכנית.</p>}
           <Setup athlete={athlete} athleteId={store.athleteId} onSaveProfile={actions.saveProfile} onBuild={actions.buildPlan} />
         </main>
         {intro}
@@ -50,8 +70,19 @@ export function AthleteApp({ store, extras, share }: Props) {
     );
   }
 
+  const accountCards: ReactNode = account ? (
+    <>
+      <CoachPickerCard api={account} />
+      <AccountCard api={account} />
+      <LegacyImportCard api={account} hasPlan />
+    </>
+  ) : coachView?.release ? (
+    <ReleaseCard name={coachView.traineeName} release={coachView.release} />
+  ) : null;
+
   return (
     <div className="app">
+      {coachBar}
       <NavBar route={route} go={go} />
       {errorBar}
       <main>
@@ -62,7 +93,7 @@ export function AthleteApp({ store, extras, share }: Props) {
           <CalendarView plan={plan} completed={completed} model={model} open={setSheet} moveTo={(id, date) => actions.editPlannedRun(id, { date }).catch(() => {})} />
         )}
         {route === "progress" && <ProgressView plan={plan} completed={completed} model={model} open={setSheet} />}
-        {route === "profile" && <ProfileView athlete={athlete} plan={plan} model={model} actions={actions} extras={extras} share={share} onShowIntro={() => setShowIntro(true)} />}
+        {route === "profile" && <ProfileView athlete={athlete} plan={plan} model={model} actions={actions} extras={extras} accountCards={accountCards} onShowIntro={() => setShowIntro(true)} />}
       </main>
       <button type="button" className="fab" onClick={() => setSheet({ kind: "new", date: model.today })} aria-label="תיעוד ריצה">
         <PlusIcon />
@@ -70,5 +101,24 @@ export function AthleteApp({ store, extras, share }: Props) {
       {intro}
       {sheet && <WorkoutSheet target={sheet} plan={plan} completed={completed} model={model} actions={actions} onClose={close} />}
     </div>
+  );
+}
+
+/** Coach: stop coaching this trainee (they can pick a coach again). */
+function ReleaseCard({ name, release }: { name: string; release: () => Promise<void> }) {
+  const [confirm, setConfirm] = useState(false);
+  return (
+    <section className="card stack">
+      <h2>הפסקת אימון</h2>
+      {confirm ? (
+        <div className="row">
+          <button type="button" className="danger" onClick={() => release().catch(() => setConfirm(false))}>כן, להסיר את {name} מהרשימה</button>
+          <button type="button" onClick={() => setConfirm(false)}>ביטול</button>
+        </div>
+      ) : (
+        <button type="button" className="danger-link" onClick={() => setConfirm(true)}>הסרת {name} מרשימת המתאמנים שלי</button>
+      )}
+      <p className="muted small">הנתונים של המתאמן נשארים אצלו, והוא יוכל לבחור מאמן שוב.</p>
+    </section>
   );
 }

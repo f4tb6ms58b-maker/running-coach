@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import type { Athlete, TrainingPlan } from "../../domain/types";
 import type { AthleteActions } from "../../state/useAthleteData";
 import type { LocalExtras } from "../../storage/types";
@@ -6,7 +6,6 @@ import type { CoachModel } from "../../domain/coachModel";
 import { CalendarCard } from "../connect/CalendarCard";
 import { InstallCard } from "../connect/InstallCard";
 import { IntervalsCard } from "../connect/IntervalsCard";
-import { ShareCard } from "../share/ShareCard";
 import { AthleteForm } from "../setup/AthleteForm";
 import { PlanForm } from "../setup/PlanForm";
 import { AthleteFacts } from "./AthleteFacts";
@@ -19,11 +18,12 @@ interface Props {
   model: CoachModel;
   actions: AthleteActions;
   extras?: LocalExtras;
-  share?: { link: string; leave: () => void };
+  /** Account and coach cards (signed in), or the coach's tools for this trainee. */
+  accountCards?: ReactNode;
   onShowIntro: () => void;
 }
 
-export function ProfileView({ athlete, plan, model, actions, extras, share, onShowIntro }: Props) {
+export function ProfileView({ athlete, plan, model, actions, extras, accountCards, onShowIntro }: Props) {
   const [editing, setEditing] = useState<"details" | "plan" | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
 
@@ -50,7 +50,7 @@ export function ProfileView({ athlete, plan, model, actions, extras, share, onSh
         </div>
         <div className="col">
           <PlanFacts plan={plan} onRebuild={() => setEditing("plan")} />
-          {share && <ShareCard link={share.link} leave={share.leave} />}
+          {accountCards}
           <CalendarCard plan={plan} model={model} />
           <IntervalsCard plan={plan} model={model} />
           <InstallCard />

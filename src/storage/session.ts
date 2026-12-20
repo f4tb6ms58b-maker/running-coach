@@ -1,11 +1,11 @@
 import { cloudConfig, useEmulators } from "./cloud/config";
-import { localStore, snapshot } from "./storage";
+import { localStore } from "./storage";
 import type { Session } from "./types";
 
 /**
- * The single entry point the UI uses to reach data. With a cloud config the shared
- * Firebase backend is loaded (lazily, so the local build stays small); otherwise
- * everything stays in this browser.
+ * The single entry point the UI uses to reach data. With a cloud config the Firebase backend
+ * (accounts, coaches and trainees) is loaded lazily, so the local build stays small;
+ * otherwise everything stays in this browser.
  */
 export function startSession(onChange: (s: Session) => void): () => void {
   if (!cloudConfig) {
@@ -14,14 +14,9 @@ export function startSession(onChange: (s: Session) => void): () => void {
   }
   let stop: (() => void) | null = null;
   let cancelled = false;
-  // Data typed in before the cloud was set up moves into the first shared page.
-  const seed = () => {
-    const d = snapshot();
-    return d.athlete || d.plan || d.completed.length ? d : null;
-  };
-  import("./cloud/sharedStore")
-    .then(({ startSharedSession }) => {
-      if (!cancelled) stop = startSharedSession(cloudConfig!, useEmulators, seed, onChange);
+  import("./cloud/cloudSession")
+    .then(({ startCloudSession }) => {
+      if (!cancelled) stop = startCloudSession(cloudConfig!, useEmulators, onChange);
     })
     .catch((e: Error) => onChange({ kind: "error", message: `טעינת החיבור לענן נכשלה: ${e.message}` }));
   return () => {

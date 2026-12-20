@@ -1,21 +1,26 @@
 /**
- * Security rules, checked against the Firestore emulator:
+ * Security rules for accounts (trainees and coaches), checked against the Firestore emulator:
  *   npm run test:rules
  */
 import { readFileSync } from "node:fs";
 import { type RulesTestEnvironment, assertFails, assertSucceeds, initializeTestEnvironment } from "@firebase/rules-unit-testing";
-import { addDoc, collection, deleteDoc, doc, getDoc, getDocs, serverTimestamp, setDoc, updateDoc, writeBatch } from "firebase/firestore";
+import {
+  addDoc, collection, deleteDoc, doc, getDoc, getDocs, query, serverTimestamp, setDoc, updateDoc, where, writeBatch,
+} from "firebase/firestore";
 import { afterAll, beforeAll, beforeEach, describe, it } from "vitest";
 
 let env: RulesTestEnvironment;
-const anon = (uid: string) => env.authenticatedContext(uid, { firebase: { sign_in_provider: "anonymous" } }).firestore();
-const runner = () => anon("runner");
-const coach = () => anon("coach");
+const as = (uid: string) => env.authenticatedContext(uid).firestore();
+const dana = () => as("dana"); // trainee
+const coachA = () => as("coachA"); // Dana's coach
+const coachB = () => as("coachB"); // another coach
+const rami = () => as("rami"); // another trainee
 const stranger = () => env.unauthenticatedContext().firestore();
 
-const profile = { id: "p1", name: "דנה", experience: "beginner", currentWeeklyKm: 10 };
-const plan = { athleteId: "p1", settings: { goalDistanceKm: 10 }, runs: [{ id: "r1", date: "2026-12-20", type: "easy", distanceKm: 5, time: "06:30" }] };
+const profile = { id: "dana", name: "דנה", experience: "beginner", currentWeeklyKm: 10 };
+const plan = { athleteId: "dana", settings: { goalDistanceKm: 10 }, runs: [{ id: "r1", date: "2026-12-20", type: "recovery", distanceKm: 5 }] };
 const run = { date: "2026-12-20", distanceKm: 5, durationSec: 1800, feel: 3 };
+const user = (username: string, role: string) => ({ username, displayName: username, role, createdAt: 1 });
 
 beforeAll(async () => {
   env = await initializeTestEnvironment({
@@ -27,67 +32,160 @@ afterAll(() => env?.cleanup());
 beforeEach(async () => {
   await env.clearFirestore();
   await env.withSecurityRulesDisabled(async (ctx) => {
-    await setDoc(doc(ctx.firestore(), "athletes/p1"), { profile: null, plan: null, createdAt: 1 });
+    const db = ctx.firestore();
+    await setDoc(doc(db, "users/dana"), user("dana", "athlete"));
+    await setDoc(doc(db, "users/rami"), user("rami", "athlete"));
+    await setDoc(doc(db, "users/coachA"), user("coacha", "coach"));
+    await setDoc(doc(db, "users/coachB"), user("coachb", "coach"));
+    await setDoc(doc(db, "trainees/dana"), { profile, plan, coachUid: "coachA", displayName: "דנה", createdAt: 1 });
+    await setDoc(doc(db, "trainees/rami"), { profile: null, plan: null, coachUid: null, displayName: "רמי", createdAt: 1 });
+    await setDoc(doc(db, "athletes/old1"), { profile: { ...profile, id: "old1" }, plan: null, createdAt: 1 });
+    await setDoc(doc(db, "athletes/old1/runs/x"), run);
   });
 });
 
-describe("anyone with the link (runner and coach alike)", () => {
-  it("creates a new shared page", async () => {
-    await assertSucceeds(setDoc(doc(runner(), "athletes/new1"), { profile: null, plan: null, createdAt: 1 }));
-    await assertSucceeds(setDoc(doc(coach(), "athletes/new2"), { profile: { ...profile, id: "new2" }, plan: { ...plan, athleteId: "new2" }, createdAt: 1 }));
+describe("sign-up", () => {
+  it("a trainee creates their user and trainee documents together", async () => {
+    const db = as("newbie");
+    const b = writeBatch(db);
+    b.set(doc(db, "users/newbie"), { username: "new.bie", displayName: "חדש", role: "athlete", createdAt: serverTimestamp() });
+    b.set(doc(db, "trainees/newbie"), { profile: null, plan: null, coachUid: null, displayName: "חדש", createdAt: serverTimestamp() });
+    await assertSucceeds(b.commit());
   });
-  it("creates a page together with runs copied from this device, in one batch", async () => {
-    const db = runner();
-    const batch = writeBatch(db);
-    batch.set(doc(db, "athletes/seeded"), { profile: { ...profile, id: "seeded" }, plan: null, createdAt: 1 });
-    batch.set(doc(collection(db, "athletes/seeded/runs")), run);
-    await assertSucceeds(batch.commit());
+  it("a coach creates only a user document", async () => {
+    await assertSucceeds(setDoc(doc(as("c2"), "users/c2"), { username: "coach2", displayName: "מאמן", role: "coach", createdAt: serverTimestamp() }));
+    await assertFails(setDoc(doc(as("c3"), "trainees/c3"), { profile: null, plan: null, coachUid: null, displayName: "x", createdAt: serverTimestamp() }));
   });
-  it("reads it, and both can change details and the plan", async () => {
-    await assertSucceeds(getDoc(doc(coach(), "athletes/p1")));
-    await assertSucceeds(updateDoc(doc(runner(), "athletes/p1"), { profile }));
-    await assertSucceeds(updateDoc(doc(coach(), "athletes/p1"), { plan }));
-    await assertSucceeds(updateDoc(doc(runner(), "athletes/p1"), { plan: { ...plan, runs: [] } }));
+  it("rejects someone else's uid, bad usernames, odd roles and extra fields", async () => {
+    const ok = { username: "abc", displayName: "x", role: "athlete", createdAt: serverTimestamp() };
+    await assertFails(setDoc(doc(as("u1"), "users/u2"), ok));
+    await assertFails(setDoc(doc(as("u1"), "users/u1"), { ...ok, username: "AB" }));
+    await assertFails(setDoc(doc(as("u1"), "users/u1"), { ...ok, username: "a b c" }));
+    await assertFails(setDoc(doc(as("u1"), "users/u1"), { ...ok, role: "admin" }));
+    await assertFails(setDoc(doc(as("u1"), "users/u1"), { ...ok, admin: true }));
+    await assertFails(setDoc(doc(as("u1"), "users/u1"), { ...ok, createdAt: 1 }));
   });
-  it("logs and deletes runs", async () => {
-    const ref = await assertSucceeds(addDoc(collection(runner(), "athletes/p1/runs"), run));
-    await assertSucceeds(getDocs(collection(coach(), "athletes/p1/runs")));
-    await assertSucceeds(deleteDoc(doc(coach(), `athletes/p1/runs/${ref.id}`)));
+  it("a new trainee cannot start with a coach already set", async () => {
+    const db = as("sneaky");
+    const b = writeBatch(db);
+    b.set(doc(db, "users/sneaky"), { username: "sneaky", displayName: "x", role: "athlete", createdAt: serverTimestamp() });
+    b.set(doc(db, "trainees/sneaky"), { profile: null, plan: null, coachUid: "coachA", displayName: "x", createdAt: serverTimestamp() });
+    await assertFails(b.commit());
+  });
+  it("the role cannot change later; the display name can", async () => {
+    await assertFails(updateDoc(doc(dana(), "users/dana"), { role: "coach" }));
+    await assertSucceeds(updateDoc(doc(dana(), "users/dana"), { displayName: "דנה כ." }));
+  });
+});
+
+describe("the coach list", () => {
+  it("anyone signed in lists the coaches, and only the coaches", async () => {
+    await assertSucceeds(getDocs(query(collection(rami(), "users"), where("role", "==", "coach"))));
+    await assertFails(getDocs(collection(rami(), "users")));
+    await assertSucceeds(getDoc(doc(rami(), "users/coachA")));
+    await assertFails(getDoc(doc(rami(), "users/dana")));
+  });
+  it("not signed in: no list", async () => {
+    await assertFails(getDocs(query(collection(stranger(), "users"), where("role", "==", "coach"))));
+  });
+});
+
+describe("a trainee", () => {
+  it("reads and changes their own details, plan and runs", async () => {
+    await assertSucceeds(getDoc(doc(dana(), "trainees/dana")));
+    await assertSucceeds(updateDoc(doc(dana(), "trainees/dana"), { plan: { ...plan, runs: [] } }));
+    const ref = await assertSucceeds(addDoc(collection(dana(), "trainees/dana/runs"), run));
+    await assertSucceeds(deleteDoc(doc(dana(), `trainees/dana/runs/${ref.id}`)));
+  });
+  it("picks a coach, switches, and drops them", async () => {
+    await assertSucceeds(updateDoc(doc(rami(), "trainees/rami"), { coachUid: "coachB" }));
+    await assertSucceeds(updateDoc(doc(rami(), "trainees/rami"), { coachUid: "coachA" }));
+    await assertSucceeds(updateDoc(doc(rami(), "trainees/rami"), { coachUid: null }));
+  });
+  it("cannot pick someone who is not a coach", async () => {
+    await assertFails(updateDoc(doc(rami(), "trainees/rami"), { coachUid: "dana" }));
+    await assertFails(updateDoc(doc(rami(), "trainees/rami"), { coachUid: "ghost" }));
+  });
+  it("cannot see another trainee", async () => {
+    await assertFails(getDoc(doc(rami(), "trainees/dana")));
+    await assertFails(getDocs(collection(rami(), "trainees/dana/runs")));
+    await assertFails(updateDoc(doc(rami(), "trainees/dana"), { plan: null }));
+    await assertFails(getDocs(collection(rami(), "trainees")));
+  });
+  it("moves an old linked plan into their account in one batch", async () => {
+    const db = dana();
+    const old = await assertSucceeds(getDoc(doc(db, "athletes/old1")));
+    await assertSucceeds(getDocs(collection(db, "athletes/old1/runs")));
+    const b = writeBatch(db);
+    b.update(doc(db, "trainees/dana"), { profile: { ...old.data()!.profile, id: "dana" } });
+    b.set(doc(collection(db, "trainees/dana/runs")), run);
+    await assertSucceeds(b.commit());
+  });
+});
+
+describe("a coach", () => {
+  it("lists only their own trainees", async () => {
+    await assertSucceeds(getDocs(query(collection(coachA(), "trainees"), where("coachUid", "==", "coachA"))));
+    await assertFails(getDocs(query(collection(coachA(), "trainees"), where("coachUid", "==", "coachB"))));
+    await assertFails(getDocs(collection(coachA(), "trainees")));
+  });
+  it("reads and changes their trainee's plan and runs", async () => {
+    await assertSucceeds(getDoc(doc(coachA(), "trainees/dana")));
+    await assertSucceeds(updateDoc(doc(coachA(), "trainees/dana"), { plan: { ...plan, runs: [] } }));
+    await assertSucceeds(updateDoc(doc(coachA(), "trainees/dana"), { profile: { ...profile, currentWeeklyKm: 20 } }));
+    await assertSucceeds(getDocs(collection(coachA(), "trainees/dana/runs")));
+    await assertSucceeds(addDoc(collection(coachA(), "trainees/dana/runs"), run));
+  });
+  it("cannot touch anyone else's trainee", async () => {
+    await assertFails(getDoc(doc(coachB(), "trainees/dana")));
+    await assertFails(updateDoc(doc(coachB(), "trainees/dana"), { plan: null }));
+    await assertFails(getDocs(collection(coachB(), "trainees/dana/runs")));
+    await assertFails(getDocs(collection(coachB(), "trainees/dana/activity")));
+  });
+  it("cannot claim a trainee, nor hand them to another coach, but can let them go", async () => {
+    await assertFails(updateDoc(doc(coachB(), "trainees/rami"), { coachUid: "coachB" }));
+    await assertFails(updateDoc(doc(coachA(), "trainees/dana"), { coachUid: "coachB" }));
+    await assertSucceeds(updateDoc(doc(coachA(), "trainees/dana"), { coachUid: null }));
+    await assertFails(getDoc(doc(coachA(), "trainees/dana")));
   });
 });
 
 describe("change log", () => {
-  it("anyone with the link adds and reads short, server-stamped entries", async () => {
-    await assertSucceeds(addDoc(collection(coach(), "athletes/p1/activity"), { who: "המאמן", text: "שינה את הטמפו", at: serverTimestamp() }));
-    await assertSucceeds(getDocs(collection(runner(), "athletes/p1/activity")));
+  it("trainee and coach add signed, server-stamped entries and read them", async () => {
+    await assertSucceeds(addDoc(collection(coachA(), "trainees/dana/activity"), { who: "המאמן", text: "שינה את הטמפו", at: serverTimestamp(), by: "coachA" }));
+    await assertSucceeds(addDoc(collection(dana(), "trainees/dana/activity"), { who: "דנה", text: "הזיזה ריצה", at: serverTimestamp(), by: "dana" }));
+    await assertSucceeds(getDocs(collection(dana(), "trainees/dana/activity")));
   });
-  it("entries cannot be backdated, edited, deleted or oversized", async () => {
-    await assertFails(addDoc(collection(coach(), "athletes/p1/activity"), { who: "x", text: "y", at: new Date(2020, 1, 1) }));
-    await assertFails(addDoc(collection(coach(), "athletes/p1/activity"), { who: "x", text: "y".repeat(301), at: serverTimestamp() }));
-    const ref = await addDoc(collection(coach(), "athletes/p1/activity"), { who: "x", text: "y", at: serverTimestamp() });
-    await assertFails(updateDoc(doc(runner(), `athletes/p1/activity/${ref.id}`), { text: "z" }));
-    await assertFails(deleteDoc(doc(runner(), `athletes/p1/activity/${ref.id}`)));
+  it("cannot sign as someone else, backdate, edit or delete", async () => {
+    await assertFails(addDoc(collection(coachA(), "trainees/dana/activity"), { who: "x", text: "y", at: serverTimestamp(), by: "dana" }));
+    await assertFails(addDoc(collection(coachA(), "trainees/dana/activity"), { who: "x", text: "y", at: new Date(2020, 1, 1), by: "coachA" }));
+    const ref = await addDoc(collection(coachA(), "trainees/dana/activity"), { who: "x", text: "y", at: serverTimestamp(), by: "coachA" });
+    await assertFails(updateDoc(doc(dana(), `trainees/dana/activity/${ref.id}`), { text: "z" }));
+    await assertFails(deleteDoc(doc(dana(), `trainees/dana/activity/${ref.id}`)));
   });
 });
 
 describe("guards", () => {
-  it("nobody can list or search other plans", async () => {
-    await assertFails(getDocs(collection(runner(), "athletes")));
-  });
-  it("nobody can delete a whole plan", async () => {
-    await assertFails(deleteDoc(doc(coach(), "athletes/p1")));
-  });
   it("rejects malformed data", async () => {
-    await assertFails(updateDoc(doc(runner(), "athletes/p1"), { profile: { ...profile, id: "other" } }));
-    await assertFails(updateDoc(doc(runner(), "athletes/p1"), { profile: { ...profile, isAdmin: true } }));
-    await assertFails(updateDoc(doc(runner(), "athletes/p1"), { plan: { ...plan, athleteId: "other" } }));
-    await assertFails(updateDoc(doc(runner(), "athletes/p1"), { extra: 1 }));
-    await assertFails(setDoc(doc(runner(), "athletes/x"), { profile: null, plan: null, createdAt: 1, extra: true }));
-    await assertFails(addDoc(collection(runner(), "athletes/p1/runs"), { ...run, distanceKm: -1 }));
-    await assertFails(addDoc(collection(runner(), "athletes/nope/runs"), run));
+    await assertFails(updateDoc(doc(dana(), "trainees/dana"), { profile: { ...profile, id: "other" } }));
+    await assertFails(updateDoc(doc(dana(), "trainees/dana"), { profile: { ...profile, isAdmin: true } }));
+    await assertFails(updateDoc(doc(dana(), "trainees/dana"), { plan: { ...plan, athleteId: "other" } }));
+    await assertFails(updateDoc(doc(dana(), "trainees/dana"), { displayName: "x" }));
+    await assertFails(addDoc(collection(dana(), "trainees/dana/runs"), { ...run, distanceKm: -1 }));
+  });
+  it("nobody deletes accounts or plans", async () => {
+    await assertFails(deleteDoc(doc(dana(), "trainees/dana")));
+    await assertFails(deleteDoc(doc(dana(), "users/dana")));
+  });
+  it("old links are read-only and cannot be listed", async () => {
+    await assertFails(getDocs(collection(dana(), "athletes")));
+    await assertFails(updateDoc(doc(dana(), "athletes/old1"), { plan: null }));
+    await assertFails(setDoc(doc(dana(), "athletes/new"), { profile: null, plan: null, createdAt: 1 }));
+    await assertFails(addDoc(collection(dana(), "athletes/old1/runs"), run));
   });
   it("not signed in: nothing", async () => {
-    await assertFails(getDoc(doc(stranger(), "athletes/p1")));
-    await assertFails(addDoc(collection(stranger(), "athletes/p1/runs"), run));
+    await assertFails(getDoc(doc(stranger(), "trainees/dana")));
+    await assertFails(getDoc(doc(stranger(), "athletes/old1")));
+    await assertFails(addDoc(collection(stranger(), "trainees/dana/runs"), run));
   });
 });
