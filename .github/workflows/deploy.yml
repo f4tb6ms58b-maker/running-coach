@@ -65,7 +65,7 @@ jobs:
           current=$(curl -sf -H "$H" "$API/releases/cloud.firestore" | jq -r '.rulesetName // empty' || true)
           if [ -n "$current" ]; then
             live=$(curl -sf -H "$H" "https://firebaserules.googleapis.com/v1/$current" | jq -r '.source.files[0].content')
-            if [ "$live" = "$(cat firestore.rules)" ]; then echo "Rules unchanged."; exit 0; fi
+            if [ "$live" = "$(cat firestore.rules)" ]; then echo "::notice::Rules unchanged (key works)."; exit 0; fi
           fi
           body=$(jq -n --rawfile c firestore.rules '{source: {files: [{name: "firestore.rules", content: $c}]}}')
           ruleset=$(curl -sS -H "$H" -H "Content-Type: application/json" -d "$body" "$API/rulesets")
@@ -73,7 +73,7 @@ jobs:
           if [ -z "$name" ]; then echo "::error::Firebase rejected the rules: $ruleset"; exit 1; fi
           release=$(jq -n --arg r "$name" --arg n "projects/$PROJECT/releases/cloud.firestore" '{release: {name: $n, rulesetName: $r}}')
           curl -sSf -X PATCH -H "$H" -H "Content-Type: application/json" -d "$release" "$API/releases/cloud.firestore" > /dev/null
-          echo "Published $name"
+          echo "::notice::Published $name"
 
   deploy:
     needs: [build, rules]
