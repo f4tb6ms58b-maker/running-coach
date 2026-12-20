@@ -10,7 +10,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:rules": "firebase emulators:exec --only firestore --project demo-running-coach \"vitest run --config rules-tests/vitest.config.ts\"",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "functions:check": "npm --prefix functions run typecheck && npm --prefix functions run build"
   },
   "dependencies": {
     "firebase": "^12.19.0",

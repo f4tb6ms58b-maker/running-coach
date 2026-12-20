@@ -23,9 +23,15 @@ jobs:
         with:
           node-version: 22
           cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            functions/package-lock.json
       - run: npm ci
       - run: npm run lint
       - run: npm test
+      # Server code for Garmin (Cloud Functions): types and bundle. Not deployed from here yet.
+      - run: npm ci --prefix functions
+      - run: npm run functions:check
       # Firebase settings come from .env.production (public by design).
       - run: npm run build
       - name: Check accounts are on
