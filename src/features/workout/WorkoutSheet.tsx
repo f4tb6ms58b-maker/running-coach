@@ -18,6 +18,7 @@ import { EditRunForm } from "./EditRunForm";
 import { GarminExport } from "./GarminExport";
 import { RunResult } from "./RunResult";
 import { WorkoutSteps } from "./WorkoutSteps";
+import { WorkoutProfile } from "../../ui/WorkoutProfile";
 
 export type SheetTarget =
   | { kind: "planned"; runId: string }
@@ -85,6 +86,9 @@ export function WorkoutSheet({ target, plan, completed, model, actions, garmin, 
       {run.race && <p className="session-about"><strong>{run.note ?? "יום המרוץ"}</strong> · מתחילים מעט לאט מהקצב, ומגבירים רק אחרי חצי הדרך. בהצלחה!</p>}
       {run.note && !run.race && <p className="notice">{run.note}</p>}
       <h3>מבנה האימון</h3>
+      <div className={`type-${run.type}`}>
+        <WorkoutProfile workout={workout} paces={model.paces} label={`מבנה האימון: ${runTitle(run)}`} />
+      </div>
       <WorkoutSteps workout={workout} />
       {done ? (
         <RunResult

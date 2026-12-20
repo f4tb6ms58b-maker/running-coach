@@ -1,12 +1,11 @@
 import type { CoachModel } from "../../domain/coachModel";
-import { daysBetween } from "../../domain/dates";
 import type { Athlete, CompletedRun, TrainingPlan } from "../../domain/types";
 import type { SheetTarget } from "../workout/WorkoutSheet";
 import { ActivityCard } from "../share/ActivityCard";
 import type { ActivityLog } from "../../storage/types";
 import { FormCard } from "./FormCard";
 import { RaceCard } from "./RaceCard";
-import { TodayCard } from "./TodayCard";
+import { TodayHero } from "./TodayHero";
 import { WeekCard } from "./WeekCard";
 
 interface Props {
@@ -21,16 +20,11 @@ interface Props {
 }
 
 export function Dashboard({ athlete, plan, completed, model, open, showProgress, activity }: Props) {
-  const daysLeft = daysBetween(model.today, model.endDate);
   return (
     <div className="screen">
-      <header className="hero">
-        <p className="hero-kicker">שלום {athlete.name}</p>
-        <h1>{daysLeft > 0 ? `עוד ${daysLeft} ימים ליעד` : daysLeft === 0 ? "היום זה היום!" : "התוכנית הושלמה"}</h1>
-      </header>
+      <TodayHero athlete={athlete} plan={plan} model={model} open={open} />
       <div className="cols">
         <div className="col">
-          <TodayCard plan={plan} model={model} open={open} />
           <WeekCard plan={plan} completed={completed} model={model} open={open} />
         </div>
         <div className="col">

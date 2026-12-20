@@ -4,6 +4,8 @@ import { compliance } from "../../domain/compliance";
 import { addDays } from "../../domain/dates";
 import type { CompletedRun, PlannedRun, TrainingPlan } from "../../domain/types";
 import { summarizeWeek } from "../../domain/weekSummary";
+import { buildWorkout } from "../../domain/workouts";
+import { WorkoutProfile } from "../../ui/WorkoutProfile";
 import { COMPLIANCE_ICON, COMPLIANCE_LABEL, runShort, runTitle, formatShortDate } from "../../ui/labels";
 import type { SheetTarget } from "../workout/WorkoutSheet";
 import type { useDragToDay } from "./useDragToDay";
@@ -78,6 +80,7 @@ export const WeekRow = memo(function WeekRow({ ref, start, plan, completed, mode
                   >
                     <span className="chip-type">{runShort(r)}</span>
                     <span className="chip-km">{r.distanceKm}</span>
+                    <WorkoutProfile workout={buildWorkout(r, model.paces)} paces={model.paces} />
                     {r.time && <span className="chip-time">{r.time}</span>}
                     {COMPLIANCE_ICON[st] && <span className="chip-status">{COMPLIANCE_ICON[st]}</span>}
                   </button>
