@@ -29,7 +29,7 @@ npm run test:rules # חוקי האבטחה של Firestore מול אמולטור 
 3. **Build → Firestore Database → Create database** (מצב production, אזור קרוב, למשל `europe-west`).
 4. בלשונית **Rules** מדביקים את `firestore.rules` ולוחצים **Publish**.
 5. **Project settings → Your apps → Web (`</>`)** ← מעתיקים `apiKey`, `authDomain`, `projectId`, `appId`.
-6. למחשב: מעתיקים את `.env.example` ל-`.env.local` וממלאים. ל-GitHub Pages: מוסיפים אותם כ-Variables (למטה). הערכים ציבוריים מטבעם; ההגנה היא חוקי האבטחה.
+6. מדביקים אותם בקובץ `.env.production` (נשמר בקוד; ממנו נבנה האתר). הערכים ציבוריים מטבעם; ההגנה היא חוקי האבטחה. לפיתוח מקומי מול פרויקט אחר: `.env.local`.
 
 איך משתמשים: נכנסים לאתר ← **התחלת תוכנית חדשה** ← בפרופיל, בכרטיס **שיתוף**, שולחים את הקישור למאמן (או לרץ).
 
@@ -39,7 +39,7 @@ npm run test:rules # חוקי האבטחה של Firestore מול אמולטור 
 `vite.config.ts` מוגדר עם `base: "./"`, כך ש-`dist/` עובד מכל נתיב.
 הקובץ `.github/workflows/deploy.yml` בונה ומפרסם בכל push ל-`main`:
 - **Settings → Pages → Source: GitHub Actions**
-- **Settings → Secrets and variables → Actions → Variables**: ארבעת `VITE_FIREBASE_*`. בלעדיהם האתר עולה במצב מקומי.
+- ההגדרות של Firebase נקראות מ-`.env.production`. בלעדיהן האתר עולה במצב מקומי (והבנייה מתריעה על כך).
 
 ## עריכת אימונים
 
