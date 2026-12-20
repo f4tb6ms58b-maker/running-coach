@@ -30,11 +30,15 @@ export function CoachApp({ api }: { api: AccountApi }) {
   }, []);
 
   const current = open && list?.find((t) => t.uid === open);
-  const gone = !!open && !!list && !current;
+  // No longer on the list (released, or picked another coach): back to the list.
+  if (open && list && !current) setOpen(null);
   useEffect(() => {
-    // No longer on the list (released, or picked another coach): back to the list.
-    if (gone) openTrainee(null);
-  }, [gone]);
+    if (open || !new URLSearchParams(location.search).has(OPEN_KEY)) return;
+    const url = new URL(location.href);
+    url.searchParams.delete(OPEN_KEY);
+    url.hash = "";
+    history.replaceState(null, "", url);
+  }, [open]);
   if (open && current) {
     return (
       <AthleteApp

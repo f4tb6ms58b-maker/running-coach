@@ -33,7 +33,9 @@ export function useWatchImport({ plan, completed, model, actions, autoSync }: Pr
   const file = useRef<HTMLInputElement>(null);
   const connected = !!intervalsKey.get();
   const latest = useRef({ completed, plan });
-  latest.current = { completed, plan };
+  useEffect(() => {
+    latest.current = { completed, plan };
+  }, [completed, plan]);
 
   const save = async (runs: ImportedRun[], from: string) => {
     const { add, duplicates } = planImport(runs, latest.current.completed, latest.current.plan.runs);
@@ -72,8 +74,12 @@ export function useWatchImport({ plan, completed, model, actions, autoSync }: Pr
     if (!autoSync || !connected) return;
     const last = Number(prefs.get(LAST_SYNC) ?? 0);
     if (Date.now() - last < AUTO_EVERY_MS) return;
-    prefs.set(LAST_SYNC, String(Date.now()));
-    void sync(true);
+    // After this render, and only once even when React runs the effect twice in development.
+    const timer = setTimeout(() => {
+      prefs.set(LAST_SYNC, String(Date.now()));
+      void sync(true);
+    }, 0);
+    return () => clearTimeout(timer);
     // Once per screen visit.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

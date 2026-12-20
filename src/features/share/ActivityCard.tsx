@@ -24,6 +24,13 @@ export function ActivityCard({ log, athleteId }: { log: ActivityLog; athleteId: 
   const [seen, setSeen] = useState(() => Number(prefs.get(seenKey) ?? 0));
   const [all, setAll] = useState(false);
 
+  // "5 minutes ago" moves on by itself.
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 60_000);
+    return () => clearInterval(timer);
+  }, []);
+
   useEffect(() => log.subscribe(setItems), [log]);
 
   const choose = (name: string) => {
@@ -49,8 +56,8 @@ export function ActivityCard({ log, athleteId }: { log: ActivityLog; athleteId: 
     );
   }
 
-  const now = Date.now();
-  const isNew = (i: ActivityItem) => i.who !== who && (i.at ?? now) > seen;
+  // An entry without a server time yet was written a moment ago: newer than anything seen.
+  const isNew = (i: ActivityItem) => i.who !== who && (i.at ?? Infinity) > seen;
   const fresh = items?.filter(isNew).length ?? 0;
   const shown = (items ?? []).slice(0, all ? 30 : 5);
 
@@ -59,7 +66,7 @@ export function ActivityCard({ log, athleteId }: { log: ActivityLog; athleteId: 
       <div className="row-between">
         <h2>עדכונים {fresh > 0 && <span className="badge badge-fast">{fresh} חדשים</span>}</h2>
         {fresh > 0 && (
-          <button type="button" className="link" onClick={() => { prefs.set(seenKey, String(now)); setSeen(now); }}>סימון כנקרא</button>
+          <button type="button" className="link" onClick={() => { const t = Date.now(); prefs.set(seenKey, String(t)); setSeen(t); }}>סימון כנקרא</button>
         )}
       </div>
       {items === null && <p className="muted small" role="status">טוען…</p>}

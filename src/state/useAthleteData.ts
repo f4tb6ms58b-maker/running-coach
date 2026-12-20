@@ -11,22 +11,22 @@ import { todayIso } from "../ui/labels";
 
 /** Live data for one athlete, the model derived from it, and the actions that change it. */
 export function useAthleteData(store: AthleteStore) {
-  const [data, setData] = useState<AthleteData | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  // Kept with the store it came from, so switching stores shows nothing stale.
+  const [state, setState] = useState<{ store: AthleteStore; data: AthleteData | null; error: string | null }>({ store, data: null, error: null });
+  const fresh = state.store === store;
+  const data = fresh ? state.data : null;
+  const error = fresh ? state.error : null;
   const today = todayIso();
 
-  useEffect(() => {
-    setData(null);
-    setError(null);
-    return store.subscribe(
-      (d) => {
+  useEffect(
+    () =>
+      store.subscribe(
         // Plans saved with the old run types (easy/tempo/intervals) are read as the new ones.
-        setData(d.plan ? { ...d, plan: normalizePlan(d.plan) } : d);
-        setError(null);
-      },
-      (e) => setError(e.message),
-    );
-  }, [store]);
+        (d) => setState({ store, data: d.plan ? { ...d, plan: normalizePlan(d.plan) } : d, error: null }),
+        (e) => setState((s) => ({ store, data: s.store === store ? s.data : null, error: e.message })),
+      ),
+    [store],
+  );
 
   const model = useMemo(
     () => (data?.athlete && data.plan ? buildCoachModel(data.athlete, data.plan, data.completed, today) : null),
@@ -34,7 +34,7 @@ export function useAthleteData(store: AthleteStore) {
   );
 
   const actions = useMemo(() => {
-    const guard = (p: Promise<void>) => p.catch((e: Error) => setError(`הפעולה נכשלה: ${e.message}`));
+    const guard = (p: Promise<void>) => p.catch((e: Error) => setState((s) => ({ ...s, error: `הפעולה נכשלה: ${e.message}` })));
     /** On the shared page, record who changed what (best effort; never blocks the change). */
     const note = (text: string) => void store.activity?.add(prefs.get("who") || "מישהו", text);
     const plan = data?.plan;

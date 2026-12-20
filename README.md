@@ -13,6 +13,7 @@ React + TypeScript + Vite, ממשק בעברית (RTL), מותאם לנייד.
 ```bash
 npm install
 npm run dev        # שרת פיתוח: http://localhost:5173
+npm run lint       # ESLint (TypeScript + חוקי React hooks); רץ גם ב-CI לפני הבנייה
 npm test           # בדיקות vitest ללוגיקה ב-domain/
 npm run build      # בדיקת טיפוסים ובנייה ל-dist/
 npm run preview    # הרצת ה-build מקומית

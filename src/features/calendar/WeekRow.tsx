@@ -1,14 +1,21 @@
-import type { Ref } from "react";
+import { type Ref, memo } from "react";
 import type { CoachModel } from "../../domain/coachModel";
 import { compliance } from "../../domain/compliance";
 import { addDays } from "../../domain/dates";
-import type { CompletedRun, TrainingPlan } from "../../domain/types";
+import type { CompletedRun, PlannedRun, TrainingPlan } from "../../domain/types";
 import { summarizeWeek } from "../../domain/weekSummary";
 import { COMPLIANCE_ICON, COMPLIANCE_LABEL, runShort, runTitle, formatShortDate } from "../../ui/labels";
 import type { SheetTarget } from "../workout/WorkoutSheet";
 import type { useDragToDay } from "./useDragToDay";
 
-type Drag = ReturnType<typeof useDragToDay>;
+type Bind = ReturnType<typeof useDragToDay>["bind"];
+
+/** The plan's runs and the logged runs, grouped by date once for the whole calendar. */
+export interface DayIndex {
+  planned: Map<string, PlannedRun[]>;
+  /** Logged runs that are not the result of a workout in the plan. */
+  free: Map<string, CompletedRun[]>;
+}
 
 interface Props {
   ref?: Ref<HTMLDivElement>;
@@ -17,13 +24,18 @@ interface Props {
   completed: CompletedRun[];
   model: CoachModel;
   open: (t: SheetTarget) => void;
-  drag: Drag;
+  days: DayIndex;
+  bind: Bind;
+  /** The workout being dragged, if any. */
+  draggingId: string | null;
+  /** The day under the dragged workout, when it is in this week. */
+  dropDate: string | null;
 }
 
-export function WeekRow({ ref, start, plan, completed, model, open, drag }: Props) {
+/** One week of the calendar. Memoized: while dragging, only the weeks involved re-render. */
+export const WeekRow = memo(function WeekRow({ ref, start, plan, completed, model, open, days, bind, draggingId, dropDate }: Props) {
   const end = addDays(start, 6);
   const s = summarizeWeek(plan.runs, completed, start, end, model.today);
-  const plannedIds = new Set(plan.runs.map((r) => r.id));
   const inWeek = (d: string) => d >= start && d <= end;
   const plannedTss = plan.runs.filter((r) => inWeek(r.date)).reduce((t, r) => t + (model.plannedStress.get(r.id)?.tss ?? 0), 0);
   const doneTss = completed.filter((r) => inWeek(r.date)).reduce((t, r) => t + (model.runStress.get(r.id)?.tss ?? 0), 0);
@@ -42,14 +54,14 @@ export function WeekRow({ ref, start, plan, completed, model, open, drag }: Prop
       <ol className="cal-grid">
         {Array.from({ length: 7 }, (_, i) => {
           const date = addDays(start, i);
-          const runs = plan.runs.filter((r) => r.date === date);
-          const extra = completed.filter((c) => c.date === date && !(c.plannedRunId && plannedIds.has(c.plannedRunId)));
+          const runs = days.planned.get(date) ?? [];
+          const extra = days.free.get(date) ?? [];
           const empty = runs.length === 0 && extra.length === 0;
           return (
             <li
               key={date}
               data-date={date}
-              className={`cal-day${date === model.today ? " is-today" : ""}${date < model.today ? " is-past" : ""}${drag.drag?.over === date ? " is-drop" : ""}`}
+              className={`cal-day${date === model.today ? " is-today" : ""}${date < model.today ? " is-past" : ""}${dropDate === date ? " is-drop" : ""}`}
             >
               <span className="cal-date">{Number(date.slice(8))}</span>
               {runs.map((r) => {
@@ -59,8 +71,8 @@ export function WeekRow({ ref, start, plan, completed, model, open, drag }: Prop
                   <button
                     key={r.id}
                     type="button"
-                    {...(movable ? drag.bind(r.id, `${runShort(r)} ${r.distanceKm}`) : {})}
-                    className={`chip type-${r.type} status-${st}${movable ? " is-movable" : ""}${drag.drag?.id === r.id ? " is-dragging" : ""}`}
+                    {...(movable ? bind(r.id, `${runShort(r)} ${r.distanceKm}`) : {})}
+                    className={`chip type-${r.type} status-${st}${movable ? " is-movable" : ""}${draggingId === r.id ? " is-dragging" : ""}`}
                     onClick={() => open({ kind: "planned", runId: r.id })}
                     aria-label={`${runTitle(r)} ${r.distanceKm} ק"מ${r.time ? ` בשעה ${r.time}` : ""}, ${COMPLIANCE_LABEL[st]}`}
                   >
@@ -86,4 +98,4 @@ export function WeekRow({ ref, start, plan, completed, model, open, drag }: Prop
       </ol>
     </div>
   );
-}
+});

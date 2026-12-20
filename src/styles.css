@@ -385,6 +385,7 @@ fieldset.base-run legend { font-weight: 700; padding: 0 6px; }
 /* ---------- Roles & sharing ---------- */
 .top-bar { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-2); flex-wrap: wrap; padding: 6px var(--gutter); background: var(--soft); border-bottom: 1px solid var(--line); }
 .segmented.mini button { min-height: 44px; padding: 2px 12px; font-size: var(--fs-sm); flex: none; }
+.crash { margin-top: var(--sp-6); }
 .loading { padding: 40px var(--gutter); text-align: center; color: var(--muted); }
 .skeleton-screen { display: grid; gap: var(--sp-4); max-width: 1100px; margin: 0 auto; padding: var(--sp-4) var(--gutter); }
 main > .skeleton-screen { padding-inline: 0; }

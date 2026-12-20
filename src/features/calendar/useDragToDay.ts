@@ -1,4 +1,4 @@
-import { type MouseEvent, type PointerEvent as ReactPointerEvent, useEffect, useRef, useState } from "react";
+import { type MouseEvent, type PointerEvent as ReactPointerEvent, useCallback, useEffect, useRef, useState } from "react";
 
 export interface DragState {
   id: string;
@@ -30,7 +30,9 @@ export function useDragToDay(onDrop: (id: string, date: string) => void) {
   const pending = useRef<Pending | null>(null);
   const suppressClick = useRef(false);
   const dropRef = useRef(onDrop);
-  dropRef.current = onDrop;
+  useEffect(() => {
+    dropRef.current = onDrop;
+  }, [onDrop]);
 
   useEffect(() => {
     const show = (p: Pending, x: number, y: number) => setDrag({ id: p.id, label: p.label, x, y, over: dayAt(x, y) });
@@ -84,8 +86,8 @@ export function useDragToDay(onDrop: (id: string, date: string) => void) {
     };
   }, []);
 
-  /** Props for a draggable chip. */
-  const bind = (id: string, label: string) => ({
+  /** Props for a draggable chip. Stable, so weeks that are not involved skip re-rendering. */
+  const bind = useCallback((id: string, label: string) => ({
     onPointerDown: (e: ReactPointerEvent) => {
       if (e.button !== 0) return;
       const p: Pending = { id, label, startX: e.clientX, startY: e.clientY, touch: e.pointerType !== "mouse", active: false };
@@ -107,7 +109,7 @@ export function useDragToDay(onDrop: (id: string, date: string) => void) {
       }
     },
     onContextMenu: (e: MouseEvent) => e.preventDefault(), // the long press is ours, not the browser's menu
-  });
+  }), []);
 
   return { drag, bind };
 }
