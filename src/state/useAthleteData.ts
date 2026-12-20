@@ -1,0 +1,77 @@
+import { useEffect, useMemo, useState } from "react";
+import { buildCoachModel } from "../domain/coachModel";
+import { generatePlan } from "../domain/planGenerator";
+import { type RunChanges, addRun, removeRun, updateRun } from "../domain/planEdits";
+import type { Athlete, CompletedRun, PlanSettings, PlannedRun } from "../domain/types";
+import { describeRunAdded, describeRunChange, describeRunRemoved } from "../domain/changeLog";
+import { newId, prefs } from "../storage/storage";
+import type { AthleteData, AthleteStore } from "../storage/types";
+import { todayIso } from "../ui/labels";
+
+/** Live data for one athlete, the model derived from it, and the actions that change it. */
+export function useAthleteData(store: AthleteStore) {
+  const [data, setData] = useState<AthleteData | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const today = todayIso();
+
+  useEffect(() => {
+    setData(null);
+    setError(null);
+    return store.subscribe(
+      (d) => {
+        setData(d);
+        setError(null);
+      },
+      (e) => setError(e.message),
+    );
+  }, [store]);
+
+  const model = useMemo(
+    () => (data?.athlete && data.plan ? buildCoachModel(data.athlete, data.plan, data.completed, today) : null),
+    [data, today],
+  );
+
+  const actions = useMemo(() => {
+    const guard = (p: Promise<void>) => p.catch((e: Error) => setError(`הפעולה נכשלה: ${e.message}`));
+    /** On the shared page, record who changed what (best effort; never blocks the change). */
+    const note = (text: string) => void store.activity?.add(prefs.get("who") || "מישהו", text);
+    const plan = data?.plan;
+    return {
+      saveProfile: async (a: Athlete) => {
+        await store.saveProfile(a);
+        note("עדכן את הפרטים הכלליים");
+      },
+      buildPlan: async (a: Athlete, settings: PlanSettings) => {
+        await store.savePlan(generatePlan(a, settings, `${newId()}-`));
+        note(`בנה תוכנית ${plan ? "מחדש" : "חדשה"}: ${settings.goalDistanceKm} ק"מ, ${settings.weeks} שבועות`);
+      },
+      logRun: (run: Omit<CompletedRun, "id">) =>
+        guard(store.addRun(run).then(() => note(`תיעד ריצה של ${run.distanceKm} ק"מ`))),
+      deleteRun: (id: string) => guard(store.deleteRun(id).then(() => note("מחק תיעוד של ריצה"))),
+      /** These throw on invalid input (shown in the form) and reject if saving fails. */
+      editPlannedRun: async (runId: string, changes: RunChanges) => {
+        if (!plan) return;
+        const next = updateRun(plan, runId, changes);
+        const before = plan.runs.find((r) => r.id === runId)!;
+        const after = next.runs.find((r) => r.id === runId)!;
+        await store.savePlan(next);
+        note(describeRunChange(before, after));
+      },
+      addPlannedRun: async (run: Omit<PlannedRun, "id">) => {
+        if (!plan) return;
+        const next = addRun(plan, run, `own-${newId()}`);
+        await store.savePlan(next);
+        note(describeRunAdded(next.runs.find((r) => r.id.startsWith("own-") && !plan.runs.some((p) => p.id === r.id))!));
+      },
+      removePlannedRun: (runId: string) => {
+        if (!plan) return;
+        const gone = plan.runs.find((r) => r.id === runId);
+        guard(store.savePlan(removeRun(plan, runId)).then(() => gone && note(describeRunRemoved(gone))));
+      },
+    };
+  }, [store, data?.plan]);
+
+  return { data, model, error, actions };
+}
+
+export type AthleteActions = ReturnType<typeof useAthleteData>["actions"];

@@ -1,0 +1,76 @@
+import { useState } from "react";
+import { formatPace, paceSecPerKm, parseDuration } from "../../domain/pace";
+import type { TrainingPaces } from "../../domain/trainingPaces";
+import type { CompletedRun, Feel, PlannedRun } from "../../domain/types";
+import { Field } from "../../ui/Field";
+import { FEEL_LABEL, RUN_TYPE_LABEL } from "../../ui/labels";
+import { PaceRangeText } from "../../ui/PaceRangeText";
+
+interface Props {
+  /** The planned run being logged; leave out for a free run. */
+  planned?: PlannedRun;
+  date: string;
+  paces: TrainingPaces;
+  onSave: (run: Omit<CompletedRun, "id">) => void;
+}
+
+const FEELS: Feel[] = [1, 2, 3, 4, 5];
+
+export function LogRunForm({ planned, date: initialDate, paces, onSave }: Props) {
+  const [date, setDate] = useState(initialDate);
+  const [distance, setDistance] = useState(planned ? String(planned.distanceKm) : "");
+  const [duration, setDuration] = useState("");
+  const [feel, setFeel] = useState<Feel | undefined>();
+  const [notes, setNotes] = useState("");
+  const [error, setError] = useState<string | null>(null);
+
+  const km = Number(distance);
+  const sec = parseDuration(duration);
+  const pace = km > 0 && sec ? formatPace(paceSecPerKm(km, sec)) : null;
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!(km > 0)) return setError("יש להזין מרחק");
+    if (km > 250) return setError('מרחק עד 250 ק"מ');
+    if (!sec) return setError("זמן בפורמט דקות:שניות או שעות:דקות:שניות");
+    if (sec > 100 * 3600) return setError("זמן עד 100 שעות");
+    setError(null);
+    onSave({ plannedRunId: planned?.id, date, distanceKm: km, durationSec: sec, feel, notes: notes.trim() || undefined });
+  };
+
+  return (
+    <form className="stack" onSubmit={submit} noValidate>
+      <h3>תיעוד</h3>
+      {planned && (
+        <p className="muted small">
+          יעד ל{RUN_TYPE_LABEL[planned.type]}: <PaceRangeText range={paces.byType[planned.type]} /> דק'/ק"מ
+        </p>
+      )}
+      <div className="grid-3">
+        <Field label="תאריך">
+          <input id="log-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+        </Field>
+        <Field label='מרחק (ק"מ)'>
+          <input id="log-distance" type="number" inputMode="decimal" step="0.1" value={distance} onChange={(e) => setDistance(e.target.value)} />
+        </Field>
+        <Field label="זמן" hint={pace ? `קצב ${pace} דק'/ק"מ` : "למשל 32:15"}>
+          <input id="log-duration" inputMode="numeric" dir="ltr" placeholder="mm:ss" value={duration} onChange={(e) => setDuration(e.target.value)} />
+        </Field>
+      </div>
+      <Field label="איך הרגיש?">
+        <div className="segmented feel">
+          {FEELS.map((f) => (
+            <button type="button" key={f} className={feel === f ? "active" : ""} onClick={() => setFeel(feel === f ? undefined : f)} aria-label={FEEL_LABEL[f]} aria-pressed={feel === f}>
+              {FEEL_LABEL[f].split(" ")[0]}
+            </button>
+          ))}
+        </div>
+      </Field>
+      <Field label="הערות">
+        <input id="log-notes" maxLength={2000} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="מסלול, מזג אוויר, כאבים…" />
+      </Field>
+      {error && <p className="error" role="alert">{error}</p>}
+      <button type="submit" className="primary">שמירת ריצה</button>
+    </form>
+  );
+}

@@ -1,0 +1,76 @@
+import { useState } from "react";
+import type { Athlete, TrainingPlan } from "../../domain/types";
+import type { AthleteActions } from "../../state/useAthleteData";
+import type { LocalExtras } from "../../storage/types";
+import type { CoachModel } from "../../domain/coachModel";
+import { CalendarCard } from "../connect/CalendarCard";
+import { InstallCard } from "../connect/InstallCard";
+import { IntervalsCard } from "../connect/IntervalsCard";
+import { ShareCard } from "../share/ShareCard";
+import { AthleteForm } from "../setup/AthleteForm";
+import { PlanForm } from "../setup/PlanForm";
+import { AthleteFacts } from "./AthleteFacts";
+import { BackupCard } from "./BackupCard";
+import { PlanFacts } from "./PlanFacts";
+
+interface Props {
+  athlete: Athlete;
+  plan: TrainingPlan;
+  model: CoachModel;
+  actions: AthleteActions;
+  extras?: LocalExtras;
+  share?: { link: string; leave: () => void };
+  onShowIntro: () => void;
+}
+
+export function ProfileView({ athlete, plan, model, actions, extras, share, onShowIntro }: Props) {
+  const [editing, setEditing] = useState<"details" | "plan" | null>(null);
+  const [confirmReset, setConfirmReset] = useState(false);
+
+  if (editing === "plan") {
+    return (
+      <div className="screen">
+        <header className="screen-head"><h1>בנייה מחדש של התוכנית</h1></header>
+        <p className="notice">בנייה מחדש מחליפה את התוכנית (כולל העברות תאריכים). ריצות שתועדו נשמרות.</p>
+        <PlanForm settings={plan.settings} onSubmit={async (s) => { await actions.buildPlan(athlete, s); setEditing(null); }} onCancel={() => setEditing(null)} />
+      </div>
+    );
+  }
+
+  return (
+    <div className="screen">
+      <header className="screen-head"><h1>{athlete.name}</h1></header>
+      <div className="cols">
+        <div className="col">
+          {editing === "details" ? (
+            <AthleteForm athlete={athlete} athleteId={athlete.id} submitLabel="שמירה" onSubmit={async (a) => { await actions.saveProfile(a); setEditing(null); }} onCancel={() => setEditing(null)} />
+          ) : (
+            <AthleteFacts athlete={athlete} onEdit={() => setEditing("details")} />
+          )}
+        </div>
+        <div className="col">
+          <PlanFacts plan={plan} onRebuild={() => setEditing("plan")} />
+          {share && <ShareCard link={share.link} leave={share.leave} />}
+          <CalendarCard plan={plan} model={model} />
+          <IntervalsCard plan={plan} model={model} />
+          <InstallCard />
+          <button type="button" className="link" onClick={onShowIntro}>איך האפליקציה עובדת? (הסבר קצר)</button>
+          {extras && <>
+              <BackupCard exportData={extras.exportData} importData={extras.importData} />
+              <section className="card stack">
+                <h2>איפוס</h2>
+                {confirmReset ? (
+                  <div className="row">
+                    <button type="button" className="danger" onClick={extras.clearAll}>כן, למחוק הכול</button>
+                    <button type="button" onClick={() => setConfirmReset(false)}>ביטול</button>
+                  </div>
+                ) : (
+                  <button type="button" className="danger-link" onClick={() => setConfirmReset(true)}>מחיקת כל הנתונים במכשיר הזה</button>
+                )}
+              </section>
+          </>}
+        </div>
+      </div>
+    </div>
+  );
+}

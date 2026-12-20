@@ -1,0 +1,75 @@
+rules_version = '2';
+
+// צעד · one shared page per plan.
+// No accounts and no roles: the random id in the link is the key. Whoever opens the link
+// (runner or coach) is signed in anonymously and may read and change everything under it.
+// These rules keep out anyone without the id (no listing) and check the data's shape.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+
+    function validProfile(p, id) {
+      return p == null || (p is map
+        && p.keys().hasAll(['id', 'name', 'experience', 'currentWeeklyKm'])
+        && p.keys().hasOnly(['id', 'name', 'age', 'weightKg', 'heightCm', 'experience', 'currentWeeklyKm', 'best5kMin', 'notes'])
+        && p.id == id
+        && p.name is string && p.name.size() > 0 && p.name.size() <= 60
+        && p.experience in ['beginner', 'intermediate', 'advanced']
+        && p.currentWeeklyKm is number && p.currentWeeklyKm >= 0 && p.currentWeeklyKm <= 300
+        && (!('notes' in p) || (p.notes is string && p.notes.size() <= 2000)));
+    }
+
+    function validPlan(p, id) {
+      return p == null || (p is map
+        && p.keys().hasOnly(['athleteId', 'settings', 'runs'])
+        && p.athleteId == id
+        && p.settings is map
+        && p.runs is list && p.runs.size() <= 1000);
+    }
+
+    match /athletes/{id} {
+      // Only by id: nobody can list or search other people's plans.
+      allow get: if signedIn();
+      allow list: if false;
+
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['profile', 'plan', 'createdAt'])
+        && validProfile(request.resource.data.profile, id)
+        && validPlan(request.resource.data.plan, id);
+
+      allow update: if signedIn()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['profile', 'plan'])
+        && validProfile(request.resource.data.profile, id)
+        && validPlan(request.resource.data.plan, id);
+
+      allow delete: if false;
+
+      // Who changed what: append-only, short, stamped by the server.
+      match /activity/{itemId} {
+        allow read: if signedIn() && exists(/databases/$(database)/documents/athletes/$(id));
+        allow create: if signedIn() && exists(/databases/$(database)/documents/athletes/$(id))
+          && request.resource.data.keys().hasOnly(['who', 'text', 'at'])
+          && request.resource.data.who is string && request.resource.data.who.size() <= 30
+          && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 300
+          && request.resource.data.at == request.time;
+      }
+
+      match /runs/{runId} {
+        function athleteExists() { return exists(/databases/$(database)/documents/athletes/$(id)); }
+        // existsAfter: the first shared page is created together with its copied runs, in one batch.
+        function athleteExistsAfter() { return existsAfter(/databases/$(database)/documents/athletes/$(id)); }
+        function validRun(r) {
+          return r.keys().hasAll(['date', 'distanceKm', 'durationSec'])
+            && r.keys().hasOnly(['plannedRunId', 'date', 'distanceKm', 'durationSec', 'feel', 'notes'])
+            && r.date is string && r.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+            && r.distanceKm is number && r.distanceKm > 0 && r.distanceKm <= 400
+            && r.durationSec is number && r.durationSec > 0 && r.durationSec <= 360000
+            && (!('notes' in r) || (r.notes is string && r.notes.size() <= 2000));
+        }
+        allow read, delete: if signedIn() && athleteExists();
+        allow create: if signedIn() && athleteExistsAfter() && validRun(request.resource.data);
+      }
+    }
+  }
+}
