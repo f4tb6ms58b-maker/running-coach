@@ -34,8 +34,49 @@ jobs:
         with:
           path: dist
 
-  deploy:
+  # Publishes firestore.rules to Firebase before the site goes live, so new code never meets old rules.
+  # Needs the FIREBASE_SERVICE_ACCOUNT secret (a key with the Firebase Rules Admin role only).
+  # Without it this job only warns, and the rules are published by hand as before.
+  rules:
     needs: build
+    runs-on: ubuntu-latest
+    env:
+      PROJECT: running-coach-daccb
+      HAS_KEY: ${{ secrets.FIREBASE_SERVICE_ACCOUNT != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: No key yet
+        if: env.HAS_KEY != 'true'
+        run: echo "::warning::FIREBASE_SERVICE_ACCOUNT is not set; firestore.rules was not published automatically."
+      - id: auth
+        if: env.HAS_KEY == 'true'
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          token_format: access_token
+      - name: Publish firestore.rules (only when changed)
+        if: env.HAS_KEY == 'true'
+        env:
+          TOKEN: ${{ steps.auth.outputs.access_token }}
+        run: |
+          set -euo pipefail
+          API=https://firebaserules.googleapis.com/v1/projects/$PROJECT
+          H="Authorization: Bearer $TOKEN"
+          current=$(curl -sf -H "$H" "$API/releases/cloud.firestore" | jq -r '.rulesetName // empty' || true)
+          if [ -n "$current" ]; then
+            live=$(curl -sf -H "$H" "https://firebaserules.googleapis.com/v1/$current" | jq -r '.source.files[0].content')
+            if [ "$live" = "$(cat firestore.rules)" ]; then echo "Rules unchanged."; exit 0; fi
+          fi
+          body=$(jq -n --rawfile c firestore.rules '{source: {files: [{name: "firestore.rules", content: $c}]}}')
+          ruleset=$(curl -sS -H "$H" -H "Content-Type: application/json" -d "$body" "$API/rulesets")
+          name=$(echo "$ruleset" | jq -r '.name // empty')
+          if [ -z "$name" ]; then echo "::error::Firebase rejected the rules: $ruleset"; exit 1; fi
+          release=$(jq -n --arg r "$name" --arg n "projects/$PROJECT/releases/cloud.firestore" '{release: {name: $n, rulesetName: $r}}')
+          curl -sSf -X PATCH -H "$H" -H "Content-Type: application/json" -d "$release" "$API/releases/cloud.firestore" > /dev/null
+          echo "Published $name"
+
+  deploy:
+    needs: [build, rules]
     runs-on: ubuntu-latest
     environment:
       name: github-pages
