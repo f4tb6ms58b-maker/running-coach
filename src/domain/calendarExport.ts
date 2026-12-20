@@ -1,7 +1,7 @@
 import { addDays } from "./dates";
-import type { PlannedRun, RunType } from "./types";
+import { runTitle } from "./qualitySessions";
+import type { PlannedRun } from "./types";
 
-const TYPE: Record<RunType, string> = { easy: "ריצה קלה", long: "ריצה ארוכה", tempo: "טמפו", intervals: "אינטרוולים", recovery: "התאוששות" };
 
 export interface CalendarOptions {
   /** Time used for workouts without one, "HH:MM". */
@@ -54,11 +54,11 @@ export function planToIcs(runs: PlannedRun[], uidDomain: string, o: CalendarOpti
       `DTSTAMP:${o.stamp}`,
       `DTSTART:${startDate}T${t(h, m)}`,
       `DTEND:${endDate}T${t(endH, endM)}`,
-      `SUMMARY:${esc(`${TYPE[run.type]} · ${run.distanceKm} ק"מ`)}`,
+      `SUMMARY:${esc(`${runTitle(run)} · ${run.distanceKm} ק"מ`)}`,
     );
     const desc = [o.describe?.(run), run.note].filter(Boolean).join("\n");
     if (desc) lines.push(`DESCRIPTION:${esc(desc)}`);
-    lines.push("BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${esc(`${TYPE[run.type]} היום`)}`, `TRIGGER:-PT${o.remindMinutesBefore}M`, "END:VALARM", "END:VEVENT");
+    lines.push("BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${esc(`${runTitle(run)} היום`)}`, `TRIGGER:-PT${o.remindMinutesBefore}M`, "END:VALARM", "END:VEVENT");
   }
   lines.push("END:VCALENDAR");
   return lines.map(fold).join("\r\n") + "\r\n";

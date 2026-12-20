@@ -36,7 +36,7 @@ export function buildCoachModel(
   today: string,
 ): CoachModel {
   const fitness = estimateFitness(athlete, completed, plan.runs, today);
-  const paces = recommendedPaces(athlete, fitness);
+  const paces = recommendedPaces(athlete, fitness, plan.settings.goalDistanceKm);
   const weeklyKm = Math.max(athlete.currentWeeklyKm, recentWeeklyKm(completed, today));
   const thresholdSec = thresholdPaceSec(fitness.vdot);
 
@@ -48,7 +48,7 @@ export function buildCoachModel(
   const from = addDays(firstLog < plan.settings.startDate ? firstLog : plan.settings.startDate, -1);
   const to = endDate > today ? endDate : today;
   // The load the athlete already carries: their current weekly km, run easy, spread over 7 days.
-  const seed = plannedStress({ type: "easy", distanceKm: athlete.currentWeeklyKm / 7 }, fitness.baselineVdot).tss;
+  const seed = plannedStress({ type: "recovery", distanceKm: athlete.currentWeeklyKm / 7 }, fitness.baselineVdot).tss;
 
   const series = performanceSeries({
     actual: dailyTotals(completed.map((r) => ({ date: r.date, tss: stressByRun.get(r.id)!.tss }))),

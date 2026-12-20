@@ -17,7 +17,7 @@ const settings: PlanSettings = {
   goalDistanceKm: 10,
   weeks: 8,
   startDate: "2026-01-04",
-  weeklyTypes: ["easy", "tempo", "long"],
+  weeklyTypes: ["recovery", "quality", "long"],
 };
 
 describe("weeklyVolumes", () => {
@@ -75,9 +75,9 @@ describe("weeklyVolumes", () => {
 
 describe("splitVolume", () => {
   it("splits by weights and sums to the weekly volume", () => {
-    const d = splitVolume(30, ["recovery", "easy", "intervals", "tempo", "long"]);
-    // weights 0.6 + 1 + 0.9 + 1.1 + 1.8 = 5.4
-    expect(d).toEqual([3.3, 5.6, 5, 6.1, 10]);
+    const d = splitVolume(30, ["recovery", "quality", "recovery", "long"]);
+    // weights 1 + 1.15 + 1 + 1.8 = 4.95
+    expect(d).toEqual([6.1, 7, 6.1, 10.9]);
     expect(d.reduce((a, b) => a + b, 0)).toBeCloseTo(30, 0);
   });
 });
@@ -103,7 +103,7 @@ describe("generatePlan", () => {
   });
 
   it("follows the weekly types and puts the long run last", () => {
-    expect(plan.runs.slice(0, 3).map((r) => r.type)).toEqual(["easy", "tempo", "long"]);
+    expect(plan.runs.slice(0, 3).map((r) => r.type)).toEqual(["recovery", "quality", "long"]);
     const week1 = plan.runs.slice(0, 3);
     expect(Math.max(...week1.map((r) => r.distanceKm))).toBe(week1[2].distanceKm);
   });
@@ -157,7 +157,7 @@ describe("dates", () => {
 describe("rebuilding a plan", () => {
   it("gives each build its own run ids, so old logged runs are not re-attached to new workouts", () => {
     const a: Athlete = { id: "a", name: "x", experience: "beginner", currentWeeklyKm: 15 };
-    const s: PlanSettings = { goalDistanceKm: 10, weeks: 4, startDate: "2026-12-20", weeklyTypes: ["easy", "long"] };
+    const s: PlanSettings = { goalDistanceKm: 10, weeks: 4, startDate: "2026-12-20", weeklyTypes: ["recovery", "long"] };
     const first = generatePlan(a, s, "b1-");
     const second = generatePlan(a, s, "b2-");
     expect(first.runs[0].id).toBe("b1-w1-r1");

@@ -1,6 +1,6 @@
 import type { PlannedRun, TrainingPlan } from "./types";
 
-export type RunChanges = Partial<Pick<PlannedRun, "date" | "type" | "distanceKm" | "time" | "note">>;
+export type RunChanges = Partial<Pick<PlannedRun, "date" | "type" | "session" | "distanceKm" | "time" | "note">>;
 
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -13,6 +13,8 @@ export function sortRuns(runs: PlannedRun[]): PlannedRun[] {
 /** Empty strings clear optional fields; invalid values are rejected. */
 function clean(run: PlannedRun): PlannedRun {
   const out: PlannedRun = { id: run.id, date: run.date, type: run.type, distanceKm: run.distanceKm };
+  // Only quality runs carry a session; a quality run without one gets the default.
+  if (run.type === "quality") out.session = run.session ?? "tempo";
   if (!DATE.test(out.date)) throw new Error("תאריך לא תקין");
   if (!(out.distanceKm > 0 && out.distanceKm <= 100)) throw new Error('מרחק צריך להיות בין 0 ל-100 ק"מ');
   out.distanceKm = Math.round(out.distanceKm * 10) / 10;

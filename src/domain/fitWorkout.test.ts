@@ -8,7 +8,7 @@ import { buildWorkout } from "./workouts";
 
 const athlete: Athlete = { id: "a", name: "x", experience: "intermediate", currentWeeklyKm: 25, best5kMin: 25 };
 const paces = recommendedPaces(athlete);
-const run = (type: PlannedRun["type"], distanceKm: number): PlannedRun => ({ id: "r", date: "2026-12-21", type, distanceKm });
+const run = (type: PlannedRun["type"], distanceKm: number, session?: PlannedRun["session"]): PlannedRun => ({ id: "r", date: "2026-12-21", type, distanceKm, ...(session ? { session } : {}) });
 
 function decode(bytes: Uint8Array) {
   const decoder = new Decoder(Stream.fromByteArray(Array.from(bytes)));
@@ -24,7 +24,7 @@ describe("encodeWorkoutFit", () => {
   const created = Date.UTC(2026, 11, 20, 8, 0, 0);
 
   it("writes a valid workout file that Garmin's SDK decodes", () => {
-    const m = decode(encodeWorkoutFit(buildWorkout(run("tempo", 8), paces), "Tempo 8km", created));
+    const m = decode(encodeWorkoutFit(buildWorkout(run("quality", 8, "tempo"), paces), "Tempo 8km", created));
     expect(m.fileIdMesgs[0].type).toBe("workout");
     expect(m.workoutMesgs[0].sport).toBe("running");
     expect(m.workoutMesgs[0].wktName).toBe("Tempo 8km");
@@ -32,7 +32,7 @@ describe("encodeWorkoutFit", () => {
   });
 
   it("encodes distance steps with a pace window as a speed target", () => {
-    const workout = buildWorkout(run("tempo", 8), paces);
+    const workout = buildWorkout(run("quality", 8, "tempo"), paces);
     const steps = decode(encodeWorkoutFit(workout, "T", created)).workoutStepMesgs;
     expect(steps.map((s) => s.intensity)).toEqual(["warmup", "active", "cooldown"]);
     const tempo = steps[1];
@@ -40,12 +40,12 @@ describe("encodeWorkoutFit", () => {
     expect(tempo.durationDistance).toBeCloseTo(workout.steps[1].distanceKm * 1000, 0);
     expect(tempo.targetType).toBe("speed");
     // slow end of the pace range = low speed, fast end = high speed (m/s)
-    expect(tempo.customTargetSpeedLow).toBeCloseTo(1000 / paces.byType.tempo.slowSecPerKm, 2);
-    expect(tempo.customTargetSpeedHigh).toBeCloseTo(1000 / paces.byType.tempo.fastSecPerKm, 2);
+    expect(tempo.customTargetSpeedLow).toBeCloseTo(1000 / paces.zones.threshold.slowSecPerKm, 2);
+    expect(tempo.customTargetSpeedHigh).toBeCloseTo(1000 / paces.zones.threshold.fastSecPerKm, 2);
   });
 
   it("loops intervals with a repeat step", () => {
-    const workout = buildWorkout(run("intervals", 8), paces);
+    const workout = buildWorkout(run("quality", 8, "vo2-1k"), paces);
     const reps = workout.steps.find((s) => s.kind === "work")!.repeat;
     const steps = decode(encodeWorkoutFit(workout, "I", created)).workoutStepMesgs;
     expect(steps).toHaveLength(5); // warm-up, fast, recover, repeat, cool-down
@@ -57,7 +57,7 @@ describe("encodeWorkoutFit", () => {
   });
 
   it("stamps the creation time", () => {
-    const m = decode(encodeWorkoutFit(buildWorkout(run("easy", 5), paces), "E", created));
+    const m = decode(encodeWorkoutFit(buildWorkout(run("recovery", 5), paces), "E", created));
     expect(new Date(m.fileIdMesgs[0].timeCreated).getTime()).toBe(created);
   });
 
@@ -69,11 +69,11 @@ describe("encodeWorkoutFit", () => {
 
 describe("workoutText", () => {
   it("lists steps with paces and folds repeats into one line", () => {
-    const text = workoutText("אינטרוולים · 21.12", buildWorkout(run("intervals", 8), paces));
+    const text = workoutText("אינטרוולים · 21.12", buildWorkout(run("quality", 8, "vo2-1k"), paces));
     const lines = text.split("\n");
     expect(lines[0]).toBe("אינטרוולים · 21.12");
     expect(lines[1]).toMatch(/^1\. חימום 1\.5 ק"מ בקצב \d:\d\d–\d:\d\d$/);
-    expect(lines[2]).toMatch(/^2\. \d+× \(מהיר 1 ק"מ בקצב .+ \+ ג'וג 500 מ' בקצב .+\)$/);
+    expect(lines[2]).toMatch(/^2\. \d+× \(מהיר 1 ק"מ בקצב .+ \+ ג'וג 400 מ' בקצב .+\)$/);
     expect(lines[3]).toMatch(/^3\. שחרור/);
     expect(lines.at(-1)).toContain('סה"כ');
   });

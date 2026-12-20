@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { actualFiveKSec, bmi, estimateFiveKSec } from "./fiveKEstimate";
 import { assessGoal } from "./raceProjection";
 import { CAUTION_EXTRA_SEC, classifyPace, recommendedPaces } from "./trainingPaces";
-import type { Athlete, RunType } from "./types";
+import type { PaceZone } from "./qualitySessions";
+import type { Athlete } from "./types";
 import { paceAtIntensity, vdotFromRace } from "./vdot";
 
 const base: Athlete = { id: "a", name: "x", experience: "intermediate", currentWeeklyKm: 20, age: 30 };
@@ -25,10 +26,10 @@ describe("vdot", () => {
 });
 
 describe("recommendedPaces", () => {
-  const order: RunType[] = ["recovery", "easy", "tempo", "intervals"];
+  const order: Exclude<PaceZone, "race">[] = ["recovery", "easy", "marathon", "threshold", "interval", "repetition"];
 
   it("orders run types from slowest to fastest", () => {
-    const p = recommendedPaces({ ...base, best5kMin: 25 }).byType;
+    const p = recommendedPaces({ ...base, best5kMin: 25 }).zones;
     for (let i = 1; i < order.length; i++) {
       expect(p[order[i]].fastSecPerKm).toBeLessThan(p[order[i - 1]].fastSecPerKm);
     }
@@ -36,7 +37,7 @@ describe("recommendedPaces", () => {
   });
 
   it("returns valid ranges rounded to 5 seconds", () => {
-    const p = recommendedPaces({ ...base, best5kMin: 27.3 }).byType;
+    const p = recommendedPaces({ ...base, best5kMin: 27.3 }).zones;
     for (const r of Object.values(p)) {
       expect(r.fastSecPerKm).toBeLessThan(r.slowSecPerKm);
       expect(r.fastSecPerKm % 5).toBe(0);
@@ -45,15 +46,15 @@ describe("recommendedPaces", () => {
   });
 
   it("a faster 5k gives faster paces for every type", () => {
-    const slow = recommendedPaces({ ...base, best5kMin: 30 }).byType;
-    const fast = recommendedPaces({ ...base, best5kMin: 20 }).byType;
-    for (const t of Object.keys(slow) as RunType[]) {
+    const slow = recommendedPaces({ ...base, best5kMin: 30 }).zones;
+    const fast = recommendedPaces({ ...base, best5kMin: 20 }).zones;
+    for (const t of Object.keys(slow) as PaceZone[]) {
       expect(fast[t].fastSecPerKm).toBeLessThan(slow[t].fastSecPerKm);
     }
   });
 
   it("puts tempo for a 25:00 runner around 5:15/km", () => {
-    const tempo = recommendedPaces({ ...base, best5kMin: 25 }).byType.tempo;
+    const tempo = recommendedPaces({ ...base, best5kMin: 25 }).zones.threshold;
     expect(tempo.fastSecPerKm).toBeGreaterThanOrEqual(305);
     expect(tempo.fastSecPerKm).toBeLessThanOrEqual(320);
   });
@@ -74,9 +75,9 @@ describe("recommendedPaces", () => {
     const older = recommendedPaces({ ...base, best5kMin: 30, age: 55 });
     expect(normal.cautionReasons).toEqual([]);
     expect(older.cautionReasons).toEqual(["age"]);
-    expect(older.byType.easy.slowSecPerKm - normal.byType.easy.slowSecPerKm).toBeGreaterThanOrEqual(CAUTION_EXTRA_SEC - 5);
-    expect(older.byType.easy.fastSecPerKm).toBe(normal.byType.easy.fastSecPerKm);
-    expect(older.byType.tempo).toEqual(normal.byType.tempo);
+    expect(older.zones.easy.slowSecPerKm - normal.zones.easy.slowSecPerKm).toBeGreaterThanOrEqual(CAUTION_EXTRA_SEC - 5);
+    expect(older.zones.easy.fastSecPerKm).toBe(normal.zones.easy.fastSecPerKm);
+    expect(older.zones.threshold).toEqual(normal.zones.threshold);
 
     const heavy = recommendedPaces({ ...base, weightKg: 100, heightCm: 175, experience: "beginner" });
     expect(heavy.cautionReasons).toEqual(["beginner", "bmi"]);

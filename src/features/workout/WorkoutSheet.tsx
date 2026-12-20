@@ -2,10 +2,12 @@ import { useState } from "react";
 import type { CoachModel } from "../../domain/coachModel";
 import { compliance } from "../../domain/compliance";
 import { formatDuration } from "../../domain/pace";
+import { SESSION_INFO } from "../../domain/qualitySessions";
+import { targetPace } from "../../domain/trainingPaces";
 import type { CompletedRun, TrainingPlan } from "../../domain/types";
 import { buildWorkout } from "../../domain/workouts";
 import type { AthleteActions } from "../../state/useAthleteData";
-import { COMPLIANCE_ICON, COMPLIANCE_LABEL, RUN_TYPE_LABEL, formatLongDate } from "../../ui/labels";
+import { COMPLIANCE_ICON, COMPLIANCE_LABEL, runTitle, formatLongDate } from "../../ui/labels";
 import { Sheet } from "../../ui/Sheet";
 import { InfoTip } from "../../ui/InfoTip";
 import { StatTile } from "../../ui/StatTile";
@@ -50,7 +52,7 @@ export function WorkoutSheet({ target, plan, completed, model, actions, onClose 
   const expected = model.plannedStress.get(run.id);
 
   return (
-    <Sheet title={RUN_TYPE_LABEL[run.type]} onClose={onClose}>
+    <Sheet title={runTitle(run)} onClose={onClose}>
       <div className="row-between">
         <span>{formatLongDate(run.date)}{run.time && <> · <bdi dir="ltr">{run.time}</bdi></>}</span>
         <span className={`status status-${status}`}>{COMPLIANCE_ICON[status]} {COMPLIANCE_LABEL[status]}</span>
@@ -60,11 +62,12 @@ export function WorkoutSheet({ target, plan, completed, model, actions, onClose 
         <StatTile label="זמן משוער" value={<bdi dir="ltr">{formatDuration(expected?.durationSec ?? 0)}</bdi>} />
         <StatTile label={<>עומס צפוי <InfoTip term="load" /></>} value={Math.round(expected?.tss ?? 0)} sub="נקודות" />
       </div>
+      {run.type === "quality" && run.session && <p className="session-about"><strong>למה האימון הזה?</strong> {SESSION_INFO[run.session].about}</p>}
       {run.note && <p className="notice">{run.note}</p>}
       <h3>מבנה האימון</h3>
       <WorkoutSteps workout={workout} />
       {done ? (
-        <RunResult run={done} stress={model.runStress.get(done.id)} target={model.paces.byType[run.type]} planned={run} today={model.today} onDelete={() => actions.deleteRun(done.id)} />
+        <RunResult run={done} stress={model.runStress.get(done.id)} target={targetPace(run, model.paces)} planned={run} today={model.today} onDelete={() => actions.deleteRun(done.id)} />
       ) : (
         <>
           <GarminExport run={run} workout={workout} />

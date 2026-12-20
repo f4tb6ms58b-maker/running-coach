@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { formatPace, paceSecPerKm, parseDuration } from "../../domain/pace";
-import type { TrainingPaces } from "../../domain/trainingPaces";
+import { SESSION_INFO } from "../../domain/qualitySessions";
+import { type TrainingPaces, targetPace } from "../../domain/trainingPaces";
 import type { CompletedRun, Feel, PlannedRun } from "../../domain/types";
 import { Field } from "../../ui/Field";
-import { FEEL_LABEL, RUN_TYPE_LABEL } from "../../ui/labels";
+import { FEEL_LABEL, runTitle } from "../../ui/labels";
 import { PaceRangeText } from "../../ui/PaceRangeText";
 
 interface Props {
@@ -43,7 +44,9 @@ export function LogRunForm({ planned, date: initialDate, paces, onSave }: Props)
       <h3>תיעוד</h3>
       {planned && (
         <p className="muted small">
-          יעד ל{RUN_TYPE_LABEL[planned.type]}: <PaceRangeText range={paces.byType[planned.type]} /> דק'/ק"מ
+          {planned.type === "quality" && planned.session
+            ? <>קצב החלקים המהירים: <PaceRangeText range={paces.zones[SESSION_INFO[planned.session].zone]} /> דק'/ק"מ. רשום את המרחק והזמן של כל האימון, כולל חימום ושחרור.</>
+            : <>יעד ל{runTitle(planned)}: <PaceRangeText range={targetPace(planned, paces)!} /> דק'/ק"מ</>}
         </p>
       )}
       <div className="grid-3">

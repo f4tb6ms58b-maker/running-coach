@@ -72,6 +72,10 @@ function Legend() {
       <li><span className="status status-off">!</span> רחוק מהתכנון</li>
       <li><span className="status status-missed">✕</span> הוחמץ</li>
       <li><InfoTip term="compliance" /></li>
+      <li className="type-recovery"><span className="swatch" /> התאוששות</li>
+      <li className="type-quality"><span className="swatch" /> איכות</li>
+      <li className="type-long"><span className="swatch" /> ארוכה</li>
+      <li><InfoTip term="types" /></li>
     </ul>
   );
 }

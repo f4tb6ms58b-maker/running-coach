@@ -3,18 +3,25 @@ import type { EvidenceMethod } from "../domain/fitnessEstimate";
 import type { FormZone } from "../domain/performance";
 import type { GoalVerdict } from "../domain/raceProjection";
 import type { CautionReason, PaceVerdict } from "../domain/trainingPaces";
-import type { Experience, Feel, RunType } from "../domain/types";
+import { SESSION_INFO } from "../domain/qualitySessions";
+import type { Experience, Feel, PlannedRun, RunType } from "../domain/types";
 import type { StepKind } from "../domain/workouts";
 
 export const RUN_TYPE_LABEL: Record<RunType, string> = {
-  easy: "ריצה קלה",
-  long: "ריצה ארוכה",
-  tempo: "טמפו",
-  intervals: "אינטרוולים",
   recovery: "התאוששות",
+  quality: "איכות",
+  long: "ארוכה",
 };
 
-export const RUN_TYPES: RunType[] = ["easy", "tempo", "intervals", "recovery", "long"];
+export const RUN_TYPES: RunType[] = ["recovery", "quality", "long"];
+
+/** A planned run's name: the session for quality runs ("פירמידה"), else the type. */
+export { runTitle } from "../domain/qualitySessions";
+
+/** Short name for calendar chips. */
+export function runShort(run: Pick<PlannedRun, "type" | "session">): string {
+  return run.type === "quality" && run.session ? SESSION_INFO[run.session].short : RUN_TYPE_SHORT[run.type];
+}
 
 export const EXPERIENCE_LABEL: Record<Experience, string> = {
   beginner: "מתחיל",
@@ -125,9 +132,7 @@ export function todayIso(): string {
 }
 
 export const RUN_TYPE_SHORT: Record<RunType, string> = {
-  easy: "קלה",
+  recovery: "התאוש׳",
+  quality: "איכות",
   long: "ארוכה",
-  tempo: "טמפו",
-  intervals: "אינט׳",
-  recovery: "שחרור",
 };

@@ -1,8 +1,8 @@
 import type { CoachModel } from "../../domain/coachModel";
 import { formatDuration, formatPace, paceSecPerKm } from "../../domain/pace";
-import { classifyPace } from "../../domain/trainingPaces";
+import { classifyPace, targetPace } from "../../domain/trainingPaces";
 import type { CompletedRun, TrainingPlan } from "../../domain/types";
-import { PACE_VERDICT_LABEL, RUN_TYPE_LABEL, formatDate } from "../../ui/labels";
+import { PACE_VERDICT_LABEL, runTitle, formatDate } from "../../ui/labels";
 import type { SheetTarget } from "../workout/WorkoutSheet";
 
 interface Props {
@@ -23,7 +23,8 @@ export function RunLog({ plan, completed, model, open }: Props) {
         {sorted.map((r) => {
           const planned = r.plannedRunId ? byId.get(r.plannedRunId) : undefined;
           const pace = paceSecPerKm(r.distanceKm, r.durationSec);
-          const verdict = planned ? classifyPace(pace, model.paces.byType[planned.type]) : undefined;
+          const target = planned && targetPace(planned, model.paces);
+          const verdict = target ? classifyPace(pace, target) : undefined;
           return (
             <li key={r.id}>
               <button
@@ -32,7 +33,7 @@ export function RunLog({ plan, completed, model, open }: Props) {
                 onClick={() => open(planned ? { kind: "planned", runId: planned.id } : { kind: "completed", runId: r.id })}
               >
                 <span className="log-main">
-                  <strong>{planned ? RUN_TYPE_LABEL[planned.type] : "ריצה חופשית"}</strong>
+                  <strong>{planned ? runTitle(planned) : "ריצה חופשית"}</strong>
                   <span className="muted">{formatDate(r.date)}</span>
                 </span>
                 <span className="log-nums">

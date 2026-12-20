@@ -4,7 +4,7 @@ import { compliance } from "../../domain/compliance";
 import { addDays } from "../../domain/dates";
 import type { CompletedRun, TrainingPlan } from "../../domain/types";
 import { summarizeWeek } from "../../domain/weekSummary";
-import { COMPLIANCE_ICON, COMPLIANCE_LABEL, RUN_TYPE_LABEL, RUN_TYPE_SHORT, formatShortDate } from "../../ui/labels";
+import { COMPLIANCE_ICON, COMPLIANCE_LABEL, runShort, runTitle, formatShortDate } from "../../ui/labels";
 import type { SheetTarget } from "../workout/WorkoutSheet";
 import type { useDragToDay } from "./useDragToDay";
 
@@ -59,12 +59,12 @@ export function WeekRow({ ref, start, plan, completed, model, open, drag }: Prop
                   <button
                     key={r.id}
                     type="button"
-                    {...(movable ? drag.bind(r.id, `${RUN_TYPE_SHORT[r.type]} ${r.distanceKm}`) : {})}
+                    {...(movable ? drag.bind(r.id, `${runShort(r)} ${r.distanceKm}`) : {})}
                     className={`chip type-${r.type} status-${st}${movable ? " is-movable" : ""}${drag.drag?.id === r.id ? " is-dragging" : ""}`}
                     onClick={() => open({ kind: "planned", runId: r.id })}
-                    aria-label={`${RUN_TYPE_LABEL[r.type]} ${r.distanceKm} ק"מ${r.time ? ` בשעה ${r.time}` : ""}, ${COMPLIANCE_LABEL[st]}`}
+                    aria-label={`${runTitle(r)} ${r.distanceKm} ק"מ${r.time ? ` בשעה ${r.time}` : ""}, ${COMPLIANCE_LABEL[st]}`}
                   >
-                    <span className="chip-type">{RUN_TYPE_SHORT[r.type]}</span>
+                    <span className="chip-type">{runShort(r)}</span>
                     <span className="chip-km">{r.distanceKm}</span>
                     {r.time && <span className="chip-time">{r.time}</span>}
                     {COMPLIANCE_ICON[st] && <span className="chip-status">{COMPLIANCE_ICON[st]}</span>}

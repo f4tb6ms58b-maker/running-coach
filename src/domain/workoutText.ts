@@ -1,3 +1,4 @@
+import { SESSION_INFO } from "./qualitySessions";
 import type { PlannedRun } from "./types";
 import { formatPaceRange } from "./pace";
 import type { Workout, WorkoutStep, StepKind } from "./workouts";
@@ -11,7 +12,7 @@ const STEP_HE: Record<StepKind, string> = {
 };
 
 const km = (d: number) => (d < 1 ? `${Math.round(d * 1000)} מ'` : `${Math.round(d * 10) / 10} ק"מ`);
-const line = (s: WorkoutStep) => `${STEP_HE[s.kind]} ${km(s.distanceKm)} בקצב ${formatPaceRange(s.pace)}`;
+const line = (s: WorkoutStep) => `${s.label ?? STEP_HE[s.kind]} ${km(s.distanceKm)} בקצב ${formatPaceRange(s.pace)}`;
 
 /** Plain-text workout, to paste in a message or type into a watch app by hand. */
 export function workoutText(title: string, workout: Workout): string {
@@ -39,15 +40,14 @@ export function workoutFileName(date: string, type: string): string {
 }
 
 const FIT_NAME: Record<PlannedRun["type"], string> = {
-  easy: "Easy",
-  long: "Long run",
-  tempo: "Tempo",
-  intervals: "Intervals",
   recovery: "Recovery",
+  quality: "Quality",
+  long: "Long run",
 };
 
 /** The workout's name on the watch (ASCII: watches show it reliably), e.g. "Tempo 8km 22.12". */
 export function fitWorkoutName(run: PlannedRun): string {
   const [, m, d] = run.date.split("-");
-  return `${FIT_NAME[run.type]} ${run.distanceKm}km ${Number(d)}.${Number(m)}`;
+  const name = run.type === "quality" && run.session ? SESSION_INFO[run.session].fit : FIT_NAME[run.type];
+  return `${name} ${run.distanceKm}km ${Number(d)}.${Number(m)}`;
 }

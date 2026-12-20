@@ -3,7 +3,7 @@ import { compliance } from "../../domain/compliance";
 import { formatDuration } from "../../domain/pace";
 import type { PlannedRun, TrainingPlan } from "../../domain/types";
 import { buildWorkout } from "../../domain/workouts";
-import { COMPLIANCE_ICON, COMPLIANCE_LABEL, RUN_TYPE_LABEL, formatDate } from "../../ui/labels";
+import { COMPLIANCE_ICON, COMPLIANCE_LABEL, runTitle, formatDate } from "../../ui/labels";
 import type { SheetTarget } from "../workout/WorkoutSheet";
 import { WorkoutSteps } from "../workout/WorkoutSteps";
 
@@ -25,7 +25,7 @@ export function TodayCard({ plan, model, open }: Props) {
           <p className="rest">יום מנוחה</p>
           {next && (
             <button type="button" className="next-run" onClick={() => open({ kind: "planned", runId: next.id })}>
-              הבא: {RUN_TYPE_LABEL[next.type]} · {next.distanceKm} ק"מ · {formatDate(next.date)}
+              הבא: {runTitle(next)} · {next.distanceKm} ק"מ · {formatDate(next.date)}
             </button>
           )}
         </>
@@ -44,7 +44,7 @@ function TodayRun({ run, model, onOpen }: { run: PlannedRun; model: CoachModel; 
     <div className={`today-run type-${run.type}`}>
       <div className="row-between">
         <div>
-          <p className="today-type">{RUN_TYPE_LABEL[run.type]}</p>
+          <p className="today-type">{runTitle(run)}</p>
           <p className="today-meta">
             {run.time && <><bdi dir="ltr">{run.time}</bdi> · </>}{run.distanceKm} ק"מ · כ-<bdi dir="ltr">{formatDuration(expected?.durationSec ?? 0)}</bdi> · עומס {Math.round(expected?.tss ?? 0)}
           </p>

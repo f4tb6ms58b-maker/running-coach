@@ -75,6 +75,11 @@ export function PlanForm({ settings, onSubmit, onCancel }: Props) {
           </li>
         ))}
       </ol>
+      <p className="muted small">
+        <strong>התאוששות</strong>: ריצה קלה ונינוחה. <strong>ארוכה</strong>: הריצה הארוכה של השבוע, בקצב קל.
+        <strong> איכות</strong>: האימון הקשה, ומשתנה משבוע לשבוע לפי שלב ההכנה: בהתחלה האצות, פארטלק ועליות;
+        אחר כך טמפו, קרוז, 1000/800 ופירמידה; לקראת המרוץ עבודה בקצב היעד; ובשבוע האחרון אימון קצר לחידוד.
+      </p>
       {error && <p className="error" role="alert">{error}</p>}
       <div className="actions">
         <button type="submit" className="primary" disabled={busy}>{busy ? "בונה…" : settings ? "בנייה מחדש של התוכנית" : "בניית תוכנית"}</button>

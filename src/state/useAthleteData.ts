@@ -3,6 +3,7 @@ import { buildCoachModel } from "../domain/coachModel";
 import { generatePlan } from "../domain/planGenerator";
 import { type RunChanges, addRun, removeRun, updateRun } from "../domain/planEdits";
 import type { Athlete, CompletedRun, PlanSettings, PlannedRun } from "../domain/types";
+import { normalizePlan } from "../domain/qualitySessions";
 import { describeRunAdded, describeRunChange, describeRunRemoved } from "../domain/changeLog";
 import { newId, prefs } from "../storage/storage";
 import type { AthleteData, AthleteStore } from "../storage/types";
@@ -19,7 +20,8 @@ export function useAthleteData(store: AthleteStore) {
     setError(null);
     return store.subscribe(
       (d) => {
-        setData(d);
+        // Plans saved with the old run types (easy/tempo/intervals) are read as the new ones.
+        setData(d.plan ? { ...d, plan: normalizePlan(d.plan) } : d);
         setError(null);
       },
       (e) => setError(e.message),

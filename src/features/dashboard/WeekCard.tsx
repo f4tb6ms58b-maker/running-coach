@@ -4,7 +4,7 @@ import { addDays } from "../../domain/dates";
 import { weekStart } from "../../domain/schedule";
 import type { CompletedRun, TrainingPlan } from "../../domain/types";
 import { summarizeWeek } from "../../domain/weekSummary";
-import { COMPLIANCE_ICON, COMPLIANCE_LABEL, DAY_LETTERS, RUN_TYPE_LABEL } from "../../ui/labels";
+import { COMPLIANCE_ICON, COMPLIANCE_LABEL, DAY_LETTERS, runTitle } from "../../ui/labels";
 import type { SheetTarget } from "../workout/WorkoutSheet";
 
 interface Props {
@@ -51,7 +51,7 @@ export function WeekCard({ plan, completed, model, open }: Props) {
                     type="button"
                     className={`dot type-${r.type} status-${st}`}
                     onClick={() => open({ kind: "planned", runId: r.id })}
-                    aria-label={`${RUN_TYPE_LABEL[r.type]}, ${COMPLIANCE_LABEL[st]}`}
+                    aria-label={`${runTitle(r)}, ${COMPLIANCE_LABEL[st]}`}
                   >
                     {COMPLIANCE_ICON[st]}
                   </button>

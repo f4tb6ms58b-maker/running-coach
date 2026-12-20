@@ -6,7 +6,7 @@ import { workoutText } from "../../domain/workoutText";
 import { buildWorkout } from "../../domain/workouts";
 import { prefs } from "../../storage/storage";
 import { saveFile } from "../../ui/download";
-import { RUN_TYPE_LABEL } from "../../ui/labels";
+import { runTitle } from "../../ui/labels";
 
 const REMIND = [15, 30, 60, 120];
 
@@ -25,7 +25,7 @@ export function CalendarCard({ plan, model }: { plan: TrainingPlan; model: Coach
       defaultTime: time || "18:00",
       remindMinutesBefore: remind,
       stamp: now,
-      describe: (r) => workoutText(`${RUN_TYPE_LABEL[r.type]} · ${r.distanceKm} ק"מ`, buildWorkout(r, model.paces)),
+      describe: (r) => workoutText(`${runTitle(r)} · ${r.distanceKm} ק"מ`, buildWorkout(r, model.paces)),
     });
     const result = await saveFile("tsaad-running-plan.ics", ics, "text/calendar");
     setStatus(

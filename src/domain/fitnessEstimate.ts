@@ -1,6 +1,6 @@
 import { addDays } from "./dates";
 import { actualFiveKSec, estimateFiveKSec } from "./fiveKEstimate";
-import type { Athlete, CompletedRun, PlannedRun, RunType } from "./types";
+import type { Athlete, CompletedRun, PlannedRun } from "./types";
 import { vdotFromRace, vo2AtVelocity } from "./vdot";
 
 /** Only runs from the last 6 weeks say something about current fitness. */
@@ -56,12 +56,12 @@ function isPlausible(run: CompletedRun): boolean {
 }
 
 /** What one logged run says about fitness. */
-export function runEvidence(run: CompletedRun, type?: RunType): FitnessEvidence[] {
+export function runEvidence(run: CompletedRun, planned?: Pick<PlannedRun, "type" | "session">): FitnessEvidence[] {
   if (!isPlausible(run)) return [];
   const base = { runId: run.id, date: run.date, distanceKm: run.distanceKm, durationSec: run.durationSec };
   const list: FitnessEvidence[] = [{ ...base, vdot: vdotFromRace(run.distanceKm, run.durationSec), method: "effort" }];
   // A tempo that felt hard (1-2) was probably above threshold, so it says nothing reliable.
-  if (type === "tempo" && (run.feel === undefined || run.feel >= 3)) {
+  if (planned?.type === "quality" && planned.session === "tempo" && (run.feel === undefined || run.feel >= 3)) {
     const velocity = (run.distanceKm * 1000) / (run.durationSec / 60);
     list.push({ ...base, vdot: vo2AtVelocity(velocity) / TEMPO_FRACTION, method: "tempo" });
   }
@@ -80,12 +80,12 @@ export function estimateFitness(
   today: string,
 ): FitnessEstimate {
   const baseline = baselineFitness(athlete);
-  const typeOf = new Map(plannedRuns.map((p) => [p.id, p.type]));
+  const plannedById = new Map(plannedRuns.map((p) => [p.id, p]));
   const from = addDays(today, -FITNESS_WINDOW_DAYS);
 
   const evidence = completed
     .filter((r) => r.date > from && r.date <= today)
-    .flatMap((r) => runEvidence(r, r.plannedRunId ? typeOf.get(r.plannedRunId) : undefined));
+    .flatMap((r) => runEvidence(r, r.plannedRunId ? plannedById.get(r.plannedRunId) : undefined));
 
   const proven = Math.max(baseline.vdot, ...evidence.filter((e) => e.method === "effort").map((e) => e.vdot));
   const tempoCap = proven * (1 + TEMPO_MAX_GAIN);

@@ -2,11 +2,21 @@ import { formatDuration, formatPace } from "../../domain/pace";
 import { InfoTip } from "../../ui/InfoTip";
 import { assessGoal, predictRaceTimeSec } from "../../domain/raceProjection";
 import type { TrainingPaces } from "../../domain/trainingPaces";
-import type { PlanSettings, RunType } from "../../domain/types";
-import { CAUTION_LABEL, GOAL_VERDICT_LABEL, RUN_TYPE_LABEL } from "../../ui/labels";
+import type { PaceZone } from "../../domain/qualitySessions";
+import type { PlanSettings } from "../../domain/types";
+import { CAUTION_LABEL, GOAL_VERDICT_LABEL, goalLabel } from "../../ui/labels";
 import { PaceRangeText } from "../../ui/PaceRangeText";
 
-const ORDER: RunType[] = ["recovery", "easy", "long", "tempo", "intervals"];
+/** Each zone: its name and where it is used. The class picks the colour of the run type it belongs to. */
+const ZONES: { zone: PaceZone; label: string; use: string; cls: string }[] = [
+  { zone: "easy", label: "קל", use: "ריצות התאוששות", cls: "type-recovery" },
+  { zone: "long", label: "ארוך", use: "הריצה הארוכה", cls: "type-long" },
+  { zone: "marathon", label: "מרתון", use: "ריצה מדורגת", cls: "type-quality" },
+  { zone: "threshold", label: "סף", use: "טמפו, קרוז, פארטלק", cls: "type-quality" },
+  { zone: "interval", label: "אינטרוולים", use: "1000, 800, פירמידה, עליות", cls: "type-quality" },
+  { zone: "repetition", label: "מהירות", use: "400 מהירים, האצות", cls: "type-quality" },
+  { zone: "race", label: "קצב מרוץ", use: "", cls: "type-quality" },
+];
 
 interface Props {
   paces: TrainingPaces;
@@ -25,10 +35,13 @@ export function PacesCard({ paces, settings }: Props) {
         <span className="muted">דק'/ק"מ</span>
       </div>
       <ul className="paces">
-        {ORDER.map((type) => (
-          <li key={type} className={`type-${type}`}>
-            <span>{RUN_TYPE_LABEL[type]}</span>
-            <strong><PaceRangeText range={paces.byType[type]} /></strong>
+        {ZONES.map(({ zone, label, use, cls }) => (
+          <li key={zone} className={cls}>
+            <span>
+              {label}
+              <small className="muted"> · {zone === "race" ? goalLabel(settings.goalDistanceKm) : use}</small>
+            </span>
+            <strong><PaceRangeText range={paces.zones[zone]} /></strong>
           </li>
         ))}
       </ul>

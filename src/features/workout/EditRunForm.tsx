@@ -1,10 +1,9 @@
 import { type FormEvent, useState } from "react";
 import type { RunChanges } from "../../domain/planEdits";
-import type { PlannedRun, RunType } from "../../domain/types";
+import { QUALITY_SESSIONS, SESSION_INFO } from "../../domain/qualitySessions";
+import type { PlannedRun, QualitySession, RunType } from "../../domain/types";
 import { Field } from "../../ui/Field";
-import { RUN_TYPE_LABEL } from "../../ui/labels";
-
-const TYPES = Object.keys(RUN_TYPE_LABEL) as RunType[];
+import { RUN_TYPES, RUN_TYPE_LABEL } from "../../ui/labels";
 
 interface Props {
   /** The workout to change; omit to add a new one. */
@@ -17,7 +16,8 @@ interface Props {
 
 /** Type, distance, day, time of day and a note for one planned workout. */
 export function EditRunForm({ run, date, submitLabel, onSave, onDelete }: Props) {
-  const [type, setType] = useState<RunType>(run?.type ?? "easy");
+  const [type, setType] = useState<RunType>(run?.type ?? "recovery");
+  const [session, setSession] = useState<QualitySession>(run?.session ?? "tempo");
   const [distance, setDistance] = useState(String(run?.distanceKm ?? 5));
   const [day, setDay] = useState(run?.date ?? date);
   const [time, setTime] = useState(run?.time ?? "");
@@ -29,7 +29,7 @@ export function EditRunForm({ run, date, submitLabel, onSave, onDelete }: Props)
     e.preventDefault();
     setError(null);
     try {
-      await onSave({ type, distanceKm: Number(distance), date: day, time, note });
+      await onSave({ type, session: type === "quality" ? session : undefined, distanceKm: Number(distance), date: day, time, note });
     } catch (err) {
       setError(err instanceof Error ? err.message : "השמירה נכשלה");
     }
@@ -39,9 +39,16 @@ export function EditRunForm({ run, date, submitLabel, onSave, onDelete }: Props)
     <form className="stack" onSubmit={submit}>
       <Field label="סוג אימון">
         <select id="edit-type" value={type} onChange={(e) => setType(e.target.value as RunType)}>
-          {TYPES.map((t) => <option key={t} value={t}>{RUN_TYPE_LABEL[t]}</option>)}
+          {RUN_TYPES.map((t) => <option key={t} value={t}>{RUN_TYPE_LABEL[t]}</option>)}
         </select>
       </Field>
+      {type === "quality" && (
+        <Field label="אימון האיכות" hint={SESSION_INFO[session].about}>
+          <select id="edit-session" value={session} onChange={(e) => setSession(e.target.value as QualitySession)}>
+            {QUALITY_SESSIONS.map((q) => <option key={q} value={q}>{SESSION_INFO[q].label}</option>)}
+          </select>
+        </Field>
+      )}
       <div className="grid-2">
         <Field label='מרחק (ק"מ)'>
           <input id="edit-km" type="number" inputMode="decimal" min="0.5" max="100" step="0.1" value={distance} onChange={(e) => setDistance(e.target.value)} required />

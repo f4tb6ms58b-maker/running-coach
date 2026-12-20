@@ -3,8 +3,8 @@ import { runFeedback } from "./runFeedback";
 import type { CompletedRun, PlannedRun } from "./types";
 
 const range = { fastSecPerKm: 330, slowSecPerKm: 360 }; // 5:30–6:00
-const easy: PlannedRun = { id: "p", date: "2026-12-20", type: "easy", distanceKm: 6 };
-const tempo: PlannedRun = { ...easy, type: "tempo" };
+const easy: PlannedRun = { id: "p", date: "2026-12-20", type: "recovery", distanceKm: 6 };
+const tempo: PlannedRun = { ...easy, type: "quality", session: "tempo" };
 const done = (km: number, secPerKm: number, feel?: 1 | 2 | 3 | 4 | 5): CompletedRun => ({ id: "c", date: "2026-12-20", distanceKm: km, durationSec: km * secPerKm, feel });
 
 describe("runFeedback", () => {

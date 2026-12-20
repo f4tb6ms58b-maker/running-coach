@@ -7,14 +7,14 @@ import type { Workout } from "../../domain/workouts";
 import { copyText } from "../../ui/clipboard";
 import { saveFile } from "../../ui/download";
 import { intervalsKey, sendToIntervals } from "../../ui/intervals";
-import { RUN_TYPE_LABEL, formatDate } from "../../ui/labels";
+import { runTitle, formatDate } from "../../ui/labels";
 
 
 /** Send a planned workout to a Garmin watch (FIT file) or copy it as text. */
 export function GarminExport({ run, workout }: { run: PlannedRun; workout: Workout }) {
   const [status, setStatus] = useState<string | null>(null);
   const [fallback, setFallback] = useState<string | null>(null);
-  const title = `${RUN_TYPE_LABEL[run.type]} · ${run.distanceKm} ק"מ · ${formatDate(run.date)}`;
+  const title = `${runTitle(run)} · ${run.distanceKm} ק"מ · ${formatDate(run.date)}`;
 
   const download = async () => {
     const name = fitWorkoutName(run);

@@ -9,9 +9,9 @@ import { vdotFromRace } from "./vdot";
 const athlete: Athlete = { id: "a", name: "x", experience: "intermediate", currentWeeklyKm: 20, best5kMin: 25 };
 const today = "2026-12-20";
 const planned: PlannedRun[] = [
-  { id: "t1", date: "2026-12-15", type: "tempo", distanceKm: 5 },
-  { id: "e1", date: "2026-12-16", type: "easy", distanceKm: 6 },
-  { id: "i1", date: "2026-12-17", type: "intervals", distanceKm: 6 },
+  { id: "t1", date: "2026-12-15", type: "quality", session: "tempo", distanceKm: 5 },
+  { id: "e1", date: "2026-12-16", type: "recovery", distanceKm: 6 },
+  { id: "i1", date: "2026-12-17", type: "quality", session: "vo2-1k", distanceKm: 6 },
 ];
 
 function run(partial: Partial<CompletedRun> & Pick<CompletedRun, "distanceKm" | "durationSec">): CompletedRun {
@@ -85,12 +85,12 @@ describe("estimateFitness", () => {
 
   it("ignores a tempo that felt hard, keeping only its effort floor", () => {
     const hard = run({ plannedRunId: "t1", distanceKm: 5, durationSec: 5 * 295, feel: 2 });
-    expect(runEvidence(hard, "tempo").map((e) => e.method)).toEqual(["effort"]);
+    expect(runEvidence(hard, { type: "quality", session: "tempo" }).map((e) => e.method)).toEqual(["effort"]);
   });
 
   it("does not read interval sessions as threshold pace", () => {
     const intervals = run({ plannedRunId: "i1", distanceKm: 6, durationSec: 6 * 280 });
-    expect(runEvidence(intervals, "intervals").map((e) => e.method)).toEqual(["effort"]);
+    expect(runEvidence(intervals, { type: "quality", session: "vo2-1k" }).map((e) => e.method)).toEqual(["effort"]);
   });
 
   it("ignores runs older than 6 weeks and future dates", () => {
@@ -111,7 +111,7 @@ describe("estimateFitness", () => {
     const before = recommendedPaces(athlete);
     const after = recommendedPaces(athlete, f);
     expect(after.source).toBe("runs");
-    expect(after.byType.tempo.fastSecPerKm).toBeLessThan(before.byType.tempo.fastSecPerKm);
+    expect(after.zones.threshold.fastSecPerKm).toBeLessThan(before.zones.threshold.fastSecPerKm);
     expect(after.fiveKSec).toBeLessThan(25 * 60);
   });
 });

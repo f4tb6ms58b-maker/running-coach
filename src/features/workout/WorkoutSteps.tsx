@@ -5,7 +5,7 @@ import { PaceRangeText } from "../../ui/PaceRangeText";
 function StepRow({ step }: { step: WorkoutStep }) {
   return (
     <>
-      <span className="step-name">{STEP_LABEL[step.kind]}</span>
+      <span className="step-name">{step.label ?? STEP_LABEL[step.kind]}</span>
       <span>{formatKm(step.distanceKm)}</span>
       <span className="step-pace"><PaceRangeText range={step.pace} /></span>
     </>

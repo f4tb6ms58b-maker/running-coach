@@ -1,4 +1,4 @@
-import type { PlannedRun, RunType } from "./types";
+import type { PlannedRun, QualitySession, RunType } from "./types";
 import { paceAtIntensity } from "./vdot";
 
 /**
@@ -31,17 +31,29 @@ export function runStress(distanceKm: number, durationSec: number, thresholdSec:
  * Average share of VDOT over a whole session of this type, warm-up and recoveries
  * included, used to estimate the stress of a run that has not happened yet.
  */
-export const SESSION_INTENSITY: Record<RunType, number> = {
-  recovery: 0.55,
-  easy: 0.66,
+export const SESSION_INTENSITY: Record<Exclude<RunType, "quality"> | QualitySession, number> = {
+  recovery: 0.65,
   long: 0.65,
+  strides: 0.68,
+  fartlek: 0.76,
+  hills: 0.75,
+  progression: 0.74,
   tempo: 0.8,
-  intervals: 0.82,
+  cruise: 0.8,
+  "vo2-1k": 0.82,
+  "vo2-800": 0.82,
+  ladder: 0.82,
+  speed: 0.8,
+  "race-pace": 0.79,
 };
 
+export function sessionIntensity(run: Pick<PlannedRun, "type" | "session">): number {
+  return run.type === "quality" ? SESSION_INTENSITY[run.session ?? "tempo"] : SESSION_INTENSITY[run.type];
+}
+
 /** Expected duration (sec) and stress of a planned run. */
-export function plannedStress(run: Pick<PlannedRun, "type" | "distanceKm">, vdot: number): Stress & { durationSec: number } {
-  const pace = paceAtIntensity(vdot, SESSION_INTENSITY[run.type]);
+export function plannedStress(run: Pick<PlannedRun, "type" | "distanceKm" | "session">, vdot: number): Stress & { durationSec: number } {
+  const pace = paceAtIntensity(vdot, sessionIntensity(run));
   const durationSec = pace * run.distanceKm;
   return { ...runStress(run.distanceKm, durationSec, thresholdPaceSec(vdot)), durationSec };
 }

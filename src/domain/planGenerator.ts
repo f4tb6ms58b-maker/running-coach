@@ -1,12 +1,11 @@
 import { addDays } from "./dates";
+import { chooseSessions } from "./qualitySessions";
 import type { Athlete, PlanSettings, PlannedRun, RunType, TrainingPlan } from "./types";
 import { weeklyVolumes } from "./weeklyVolume";
 
 export const RUN_WEIGHTS: Record<RunType, number> = {
-  recovery: 0.6,
-  easy: 1,
-  intervals: 0.9,
-  tempo: 1.1,
+  recovery: 1,
+  quality: 1.15,
   long: 1.8,
 };
 
@@ -29,15 +28,21 @@ export function generatePlan(athlete: Athlete, settings: PlanSettings, idPrefix 
   const { weeklyTypes, weeks, startDate, goalDistanceKm } = settings;
   const volumes = weeklyVolumes(athlete.currentWeeklyKm, athlete.experience, goalDistanceKm, weeks);
   const offsets = dayOffsets(weeklyTypes.length);
+  const sessions = chooseSessions(weeklyTypes, volumes.length, goalDistanceKm, athlete.experience);
 
   const runs: PlannedRun[] = volumes.flatMap((weekKm, w) => {
     const distances = splitVolume(weekKm, weeklyTypes);
-    return weeklyTypes.map((type, i) => ({
-      id: `${idPrefix}w${w + 1}-r${i + 1}`,
-      date: addDays(startDate, w * 7 + offsets[i]),
-      type,
-      distanceKm: distances[i],
-    }));
+    return weeklyTypes.map((type, i) => {
+      const run: PlannedRun = {
+        id: `${idPrefix}w${w + 1}-r${i + 1}`,
+        date: addDays(startDate, w * 7 + offsets[i]),
+        type,
+        distanceKm: distances[i],
+      };
+      const session = sessions[w][i];
+      if (session) run.session = session;
+      return run;
+    });
   });
 
   return { athleteId: athlete.id, settings, runs };

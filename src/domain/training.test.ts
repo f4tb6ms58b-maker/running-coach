@@ -37,8 +37,8 @@ describe("stress", () => {
   });
 
   it("estimates more stress for a tempo than an easy run of the same distance", () => {
-    const easy = plannedStress({ type: "easy", distanceKm: 8 }, paces.vdot);
-    const tempo = plannedStress({ type: "tempo", distanceKm: 8 }, paces.vdot);
+    const easy = plannedStress({ type: "recovery", distanceKm: 8 }, paces.vdot);
+    const tempo = plannedStress({ type: "quality", session: "tempo", distanceKm: 8 }, paces.vdot);
     expect(tempo.tss).toBeGreaterThan(easy.tss);
     expect(easy.durationSec).toBeGreaterThan(tempo.durationSec);
   });
@@ -85,7 +85,7 @@ describe("performanceSeries", () => {
 });
 
 describe("compliance", () => {
-  const plan = pr("r1", "2026-01-05", "easy", 10);
+  const plan = pr("r1", "2026-01-05", "recovery", 10);
   it("grades by distance done against planned", () => {
     expect(compliance(plan, done("2026-01-05", 10), "2026-01-06")).toBe("complete");
     expect(compliance(plan, done("2026-01-05", 8), "2026-01-06")).toBe("complete");
@@ -109,7 +109,7 @@ describe("compliance", () => {
 
 describe("summarizeWeek", () => {
   it("totals planned, done and missed for a date range", () => {
-    const planned = [pr("a", "2026-01-04", "easy", 5), pr("b", "2026-01-06", "tempo", 6), pr("c", "2026-01-09", "long", 10)];
+    const planned = [pr("a", "2026-01-04", "recovery", 5), pr("b", "2026-01-06", "quality", 6), pr("c", "2026-01-09", "long", 10)];
     const logged = [done("2026-01-04", 5.2, "a"), done("2026-01-07", 3)];
     const s = summarizeWeek(planned, logged, "2026-01-04", "2026-01-10", "2026-01-08");
     expect(s).toEqual({ plannedKm: 21, doneKm: 8.2, plannedRuns: 3, doneRuns: 1, missedRuns: 1 });
@@ -117,25 +117,25 @@ describe("summarizeWeek", () => {
 });
 
 describe("buildWorkout", () => {
-  it("keeps easy runs as one steady block at easy pace", () => {
-    const w = buildWorkout(pr("e", "d", "easy", 8), paces);
+  it("keeps recovery runs as one steady block at easy pace", () => {
+    const w = buildWorkout(pr("e", "d", "recovery", 8), paces);
     expect(w.steps).toHaveLength(1);
-    expect(w.steps[0]).toMatchObject({ kind: "steady", distanceKm: 8, pace: paces.byType.easy });
+    expect(w.steps[0]).toMatchObject({ kind: "steady", distanceKm: 8, pace: paces.zones.easy });
   });
 
   it("wraps tempo in a warm-up and cool-down", () => {
-    const w = buildWorkout(pr("t", "d", "tempo", 8), paces);
+    const w = buildWorkout({ ...pr("t", "d", "quality", 8), session: "tempo" }, paces);
     expect(w.steps.map((s) => s.kind)).toEqual(["warmup", "work", "cooldown"]);
-    expect(w.steps[1].pace).toEqual(paces.byType.tempo);
+    expect(w.steps[1].pace).toEqual(paces.zones.threshold);
     expect(w.totalKm).toBeCloseTo(8);
   });
 
-  it("builds interval repeats with half-length jog recoveries", () => {
-    const w = buildWorkout(pr("i", "d", "intervals", 8), paces);
+  it("builds 1000 m repeats with 400 m jog recoveries", () => {
+    const w = buildWorkout({ ...pr("i", "d", "quality", 8), session: "vo2-1k" }, paces);
     const work = w.steps.find((s) => s.kind === "work")!;
     const rec = w.steps.find((s) => s.kind === "recover")!;
     expect(work.distanceKm).toBe(1);
-    expect(rec.distanceKm).toBe(0.5);
+    expect(rec.distanceKm).toBe(0.4);
     expect(work.repeat).toBe(rec.repeat);
     expect(work.repeat).toBeGreaterThanOrEqual(2);
     expect(Math.abs(w.totalKm - 8)).toBeLessThan(1);
@@ -145,7 +145,7 @@ describe("buildWorkout", () => {
     expect(repDistanceKm(2)).toBe(0.4);
     expect(repDistanceKm(4)).toBe(0.8);
     expect(repDistanceKm(6)).toBe(1);
-    const small = buildWorkout(pr("i", "d", "intervals", 3), paces);
+    const small = buildWorkout({ ...pr("i", "d", "quality", 3), session: "vo2-800" }, paces);
     expect(small.steps.find((s) => s.kind === "work")!.repeat).toBeGreaterThanOrEqual(2);
   });
 });
@@ -153,8 +153,8 @@ describe("buildWorkout", () => {
 describe("schedule", () => {
   const plan: TrainingPlan = {
     athleteId: "a",
-    settings: { goalDistanceKm: 10, weeks: 1, startDate: "2026-01-04", weeklyTypes: ["easy", "long"] },
-    runs: [pr("a", "2026-01-04", "easy", 5), pr("b", "2026-01-08", "long", 10)],
+    settings: { goalDistanceKm: 10, weeks: 1, startDate: "2026-01-04", weeklyTypes: ["recovery", "long"] },
+    runs: [pr("a", "2026-01-04", "recovery", 5), pr("b", "2026-01-08", "long", 10)],
   };
 
   it("moves a run and keeps date order", () => {

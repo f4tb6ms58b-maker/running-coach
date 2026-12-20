@@ -1,4 +1,19 @@
-export type RunType = "easy" | "long" | "tempo" | "intervals" | "recovery";
+/** Recovery: easy aerobic running. Quality: a hard session (see QualitySession). Long: the long run. */
+export type RunType = "recovery" | "quality" | "long";
+
+/** The kinds of quality session the plan rotates through. */
+export type QualitySession =
+  | "strides"
+  | "fartlek"
+  | "hills"
+  | "progression"
+  | "tempo"
+  | "cruise"
+  | "vo2-1k"
+  | "vo2-800"
+  | "ladder"
+  | "speed"
+  | "race-pace";
 
 export type Experience = "beginner" | "intermediate" | "advanced";
 
@@ -29,6 +44,8 @@ export interface PlannedRun {
   /** ISO date, YYYY-MM-DD */
   date: string;
   type: RunType;
+  /** Which quality session (quality runs only). */
+  session?: QualitySession;
   distanceKm: number;
   /** Optional time of day, "HH:MM" (24h). */
   time?: string;

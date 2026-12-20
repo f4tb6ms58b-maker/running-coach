@@ -3,7 +3,7 @@ import { planToIcs } from "./calendarExport";
 import type { PlannedRun } from "./types";
 
 const runs: PlannedRun[] = [
-  { id: "w1-r1", date: "2026-12-20", type: "easy", distanceKm: 5, time: "06:30" },
+  { id: "w1-r1", date: "2026-12-20", type: "recovery", distanceKm: 5, time: "06:30" },
   { id: "w1-r2", date: "2026-12-22", type: "long", distanceKm: 12, note: "בפארק, עם מים" },
 ];
 const ics = planToIcs(runs, "tsaad.app", { defaultTime: "18:00", remindMinutesBefore: 60, stamp: "20261220T080000Z", describe: () => "חימום; ריצה" });

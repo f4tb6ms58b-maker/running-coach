@@ -4,7 +4,7 @@ import { generatePlan } from "./planGenerator";
 import type { Athlete } from "./types";
 
 const athlete: Athlete = { id: "a", name: "x", experience: "intermediate", currentWeeklyKm: 25, best5kMin: 25 };
-const plan = generatePlan(athlete, { goalDistanceKm: 10, weeks: 8, startDate: "2026-12-01", weeklyTypes: ["easy", "tempo", "long"] });
+const plan = generatePlan(athlete, { goalDistanceKm: 10, weeks: 8, startDate: "2026-12-01", weeklyTypes: ["recovery", "quality", "long"] });
 
 describe("buildCoachModel", () => {
   const completed = [{ id: "c1", plannedRunId: plan.runs[0].id, date: plan.runs[0].date, distanceKm: 5, durationSec: 1950 }];

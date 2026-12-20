@@ -149,11 +149,9 @@ button.link, .danger-link { border: 0; background: none; min-height: 32px; paddi
 @media (min-width: 640px) { .stats-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 
 /* ---------- Run types & status ---------- */
-.type-easy { --type: var(--t-easy); }
+.type-recovery { --type: var(--t-easy); }
+.type-quality { --type: var(--t-intervals); }
 .type-long { --type: var(--t-long); }
-.type-tempo { --type: var(--t-tempo); }
-.type-intervals { --type: var(--t-intervals); }
-.type-recovery { --type: var(--t-recovery); }
 .type-free { --type: var(--muted); }
 .status { font-size: 0.85rem; font-weight: 700; white-space: nowrap; }
 .status-complete { color: var(--st-complete); }
@@ -289,7 +287,7 @@ button.link, .danger-link { border: 0; background: none; min-height: 32px; paddi
 .predictions .muted { text-align: end; }
 .warn { color: var(--st-partial); font-weight: 700; }
 .paces li { display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; border-radius: 10px; background: var(--soft); border-inline-start: 4px solid var(--type); }
-.paces strong { font-variant-numeric: tabular-nums; }
+.paces strong { font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 /* ---------- Log ---------- */
 .log { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
@@ -376,3 +374,7 @@ a.button { display: inline-flex; align-items: center; min-height: 44px; padding:
 .cal-day.is-drop { outline: 2px dashed var(--accent); outline-offset: -2px; background: color-mix(in srgb, var(--accent) 10%, var(--soft)); }
 .drag-ghost { position: fixed; z-index: 70; pointer-events: none; transform: translate(-50%, -120%); padding: 6px 10px; border-radius: 10px; background: var(--ink); color: var(--card); font-weight: 700; box-shadow: 0 8px 20px rgb(0 0 0 / 0.25); }
 .cal-tip { margin: 0 0 8px; }
+
+.session-about { margin: 0; padding: 10px 12px; border-radius: 10px; background: color-mix(in srgb, var(--t-intervals) 10%, var(--soft)); font-size: 0.92rem; }
+.paces small { font-weight: 400; }
+.swatch { display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: var(--type); }
