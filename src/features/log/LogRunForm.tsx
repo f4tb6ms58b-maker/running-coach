@@ -46,7 +46,9 @@ export function LogRunForm({ planned, date: initialDate, paces, onSave }: Props)
         <p className="muted small">
           {planned.type === "quality" && planned.session
             ? <>קצב החלקים המהירים: <PaceRangeText range={paces.zones[SESSION_INFO[planned.session].zone]} /> דק'/ק"מ. רשום את המרחק והזמן של כל האימון, כולל חימום ושחרור.</>
-            : <>יעד ל{runTitle(planned)}: <PaceRangeText range={targetPace(planned, paces)!} /> דק'/ק"מ</>}
+            : targetPace(planned, paces)
+            ? <>יעד ל{runTitle(planned)}: <PaceRangeText range={targetPace(planned, paces)!} /> דק'/ק"מ</>
+            : <>רוב הריצה בקצב <PaceRangeText range={paces.zones.long} />, והחלק המהיר בקצב <PaceRangeText range={planned.longStyle === "race-blocks" ? paces.zones.race : paces.zones.marathon} /> דק'/ק"מ. רשום את המרחק והזמן של כל הריצה.</>}
         </p>
       )}
       <div className="grid-3">

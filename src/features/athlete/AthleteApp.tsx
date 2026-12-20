@@ -10,6 +10,7 @@ import { useHashRoute } from "../../ui/useHashRoute";
 import { CalendarView } from "../calendar/CalendarView";
 import { Dashboard } from "../dashboard/Dashboard";
 import { ProfileView } from "../profile/ProfileView";
+import { AutoImportNotice, ImportRunsCard } from "../import/ImportRunsCard";
 import { ProgressView } from "../progress/ProgressView";
 import { type SheetTarget, WorkoutSheet } from "../workout/WorkoutSheet";
 import { prefs } from "../../storage/storage";
@@ -86,13 +87,14 @@ export function AthleteApp({ store, extras, account, coachView }: Props) {
       <NavBar route={route} go={go} />
       {errorBar}
       <main>
+        {!coachView && <AutoImportNotice plan={plan} completed={completed} model={model} actions={actions} />}
         {route === "today" && (
           <Dashboard athlete={athlete} plan={plan} completed={completed} model={model} open={setSheet} showProgress={() => go("progress")} activity={store.activity} />
         )}
         {route === "calendar" && (
           <CalendarView plan={plan} completed={completed} model={model} open={setSheet} moveTo={(id, date) => actions.editPlannedRun(id, { date }).catch(() => {})} />
         )}
-        {route === "progress" && <ProgressView plan={plan} completed={completed} model={model} open={setSheet} />}
+        {route === "progress" && <ProgressView plan={plan} completed={completed} model={model} open={setSheet} importCard={<ImportRunsCard plan={plan} completed={completed} model={model} actions={actions} />} />}
         {route === "profile" && <ProfileView athlete={athlete} plan={plan} model={model} actions={actions} extras={extras} accountCards={accountCards} onShowIntro={() => setShowIntro(true)} />}
       </main>
       <button type="button" className="fab" onClick={() => setSheet({ kind: "new", date: model.today })} aria-label="תיעוד ריצה">

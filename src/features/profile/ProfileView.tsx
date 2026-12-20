@@ -30,9 +30,9 @@ export function ProfileView({ athlete, plan, model, actions, extras, accountCard
   if (editing === "plan") {
     return (
       <div className="screen">
-        <header className="screen-head"><h1>בנייה מחדש של התוכנית</h1></header>
-        <p className="notice">בנייה מחדש מחליפה את התוכנית (כולל העברות תאריכים). ריצות שתועדו נשמרות.</p>
-        <PlanForm settings={plan.settings} onSubmit={async (s) => { await actions.buildPlan(athlete, s); setEditing(null); }} onCancel={() => setEditing(null)} />
+        <header className="screen-head"><h1>עדכון התוכנית</h1></header>
+        <p className="notice">האימונים מהיום והלאה נבנים מחדש לפי מה שתבחרו (שינויים ידניים בהם יוחלפו). מה שכבר עבר וריצות שתועדו נשמרים.</p>
+        <PlanForm settings={plan.settings} currentWeeklyKm={athlete.currentWeeklyKm} vdot={model.fitness.vdot} onSubmit={async (s) => { await actions.buildPlan(athlete, s); setEditing(null); }} onCancel={() => setEditing(null)} />
       </div>
     );
   }

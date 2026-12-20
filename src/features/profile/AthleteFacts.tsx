@@ -1,3 +1,4 @@
+import { formatDuration } from "../../domain/pace";
 import type { Athlete } from "../../domain/types";
 import { EXPERIENCE_LABEL } from "../../ui/labels";
 
@@ -8,8 +9,7 @@ export function AthleteFacts({ athlete, onEdit }: { athlete: Athlete; onEdit?: (
     ["משקל", athlete.weightKg ? `${athlete.weightKg} ק"ג` : "–"],
     ["גובה", athlete.heightCm ? `${athlete.heightCm} ס"מ` : "–"],
     ["ניסיון", EXPERIENCE_LABEL[athlete.experience]],
-    ['ק"מ בשבוע', String(athlete.currentWeeklyKm)],
-    ['5 ק"מ אחרון', athlete.best5kMin ? `${athlete.best5kMin} דק'` : "–"],
+    ["ריצה אחרונה", athlete.baseRun ? `${athlete.baseRun.distanceKm} ק"מ ב-${formatDuration(athlete.baseRun.timeSec)}` : athlete.best5kMin ? `5 ק"מ ב-${formatDuration(athlete.best5kMin * 60)}` : "–"],
   ];
   return (
     <section className="card stack">

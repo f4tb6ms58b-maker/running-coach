@@ -11,3 +11,17 @@ export function daysBetween(fromIso: string, toIso: string): number {
   const to = Date.parse(`${toIso}T00:00:00Z`);
   return Math.round((to - from) / 86_400_000);
 }
+
+/** "8 שבועות ו-3 ימים" until the race, or null. */
+export function raceCountdown(today: string, raceDate: string): string | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(raceDate)) return null;
+  const days = daysBetween(today, raceDate);
+  if (days < 0) return null;
+  if (days === 0) return "היום!";
+  const w = Math.floor(days / 7);
+  const d = days % 7;
+  const weeks = w === 0 ? "" : w === 1 ? "שבוע" : `${w} שבועות`;
+  const rest = d === 0 ? "" : d === 1 ? "יום" : `${d} ימים`;
+  return [weeks, rest].filter(Boolean).join(" ו-");
+}
+

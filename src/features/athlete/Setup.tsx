@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { baselineFitness } from "../../domain/fitnessEstimate";
 import type { Athlete, PlanSettings } from "../../domain/types";
 import { AthleteFacts } from "../profile/AthleteFacts";
 import { AthleteForm } from "../setup/AthleteForm";
@@ -33,7 +34,7 @@ export function Setup({ athlete, athleteId, onSaveProfile, onBuild }: Props) {
       <header className="hero">
         <p className="hero-kicker">היי {athlete.name}</p>
         <h1>בונים את התוכנית</h1>
-        <p>בוחרים מטרה, כמה שבועות וכמה אימונים בשבוע. אפשר לשנות הכול גם אחר כך.</p>
+        <p>בוחרים מטרה (ואם יש, מרוץ ותאריך), טווח ק"מ שבועי וכמה אימונים בשבוע. אפשר לשנות הכול גם אחר כך.</p>
       </header>
       <div className="cols">
         <div className="col">
@@ -43,7 +44,7 @@ export function Setup({ athlete, athleteId, onSaveProfile, onBuild }: Props) {
             <AthleteFacts athlete={athlete} onEdit={() => setEditing(true)} />
           )}
         </div>
-        <div className="col"><PlanForm onSubmit={(s) => onBuild(athlete, s)} /></div>
+        <div className="col"><PlanForm currentWeeklyKm={athlete.currentWeeklyKm} vdot={baselineFitness(athlete).vdot} onSubmit={(s) => onBuild(athlete, s)} /></div>
       </div>
     </div>
   );

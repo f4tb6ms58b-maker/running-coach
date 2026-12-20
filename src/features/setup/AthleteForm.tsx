@@ -60,14 +60,18 @@ export function AthleteForm({ athlete, athleteId, submitLabel, onSubmit, onCance
           ))}
         </div>
       </Field>
-      <div className="grid-2">
-        <Field label='ק"מ בשבוע היום'>
-          <input id="ath-weekly" type="number" inputMode="decimal" min={0} value={s.currentWeeklyKm} onChange={(e) => set("currentWeeklyKm", e.target.value)} />
-        </Field>
-        <Field label='5 ק"מ אחרון (דקות)'>
-          <input id="ath-5k" type="number" inputMode="decimal" value={s.best5kMin} onChange={(e) => set("best5kMin", e.target.value)} />
-        </Field>
-      </div>
+      <fieldset className="stack base-run">
+        <legend>ריצה או מרוץ אחרון במאמץ מלא <span className="muted small">(לא חובה)</span></legend>
+        <p className="muted small">כל מרחק: מבחן 3 ק"מ, מרוץ 10 ק"מ, חצי מרתון… ממנו מחושבים הכושר והקצבים. בלי זה הם מוערכים מניסיון, גיל ומשקל.</p>
+        <div className="grid-2">
+          <Field label='מרחק (ק"מ)'>
+            <input id="ath-base-km" type="number" inputMode="decimal" min={1} max={100} step="0.1" value={s.baseKm} onChange={(e) => set("baseKm", e.target.value)} placeholder="5" />
+          </Field>
+          <Field label="זמן" hint="25:30 או 1:52:10">
+            <input id="ath-base-time" inputMode="numeric" dir="ltr" value={s.baseTime} onChange={(e) => set("baseTime", e.target.value)} placeholder="25:30" />
+          </Field>
+        </div>
+      </fieldset>
       <Field label="הערות">
         <textarea id="ath-notes" rows={2} maxLength={2000} value={s.notes} onChange={(e) => set("notes", e.target.value)} placeholder="פציעות, ימים פנויים, מטרות…" />
       </Field>

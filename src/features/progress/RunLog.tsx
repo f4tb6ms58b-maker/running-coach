@@ -18,7 +18,7 @@ export function RunLog({ plan, completed, model, open }: Props) {
   return (
     <section className="card">
       <h2>יומן ריצות</h2>
-      {sorted.length === 0 && <p className="muted">עוד לא תועדו ריצות. אחרי כל ריצה, תעדו אותה מהלוח או מכפתור ה-+.</p>}
+      {sorted.length === 0 && <p className="muted">עוד לא תועדו ריצות. אחרי כל ריצה, תעדו אותה מהלוח או מכפתור ה-+, או ייבאו מהשעון.</p>}
       <ul className="log">
         {sorted.map((r) => {
           const planned = r.plannedRunId ? byId.get(r.plannedRunId) : undefined;
@@ -34,13 +34,18 @@ export function RunLog({ plan, completed, model, open }: Props) {
               >
                 <span className="log-main">
                   <strong>{planned ? runTitle(planned) : "ריצה חופשית"}</strong>
-                  <span className="muted">{formatDate(r.date)}</span>
+                  <span className="muted">{formatDate(r.date)}{r.source && " · ⌚ מהשעון"}</span>
                 </span>
                 <span className="log-nums">
                   <span>{r.distanceKm} ק"מ · <bdi dir="ltr">{formatDuration(r.durationSec)}</bdi></span>
                   <span className="muted">
                     <bdi dir="ltr">{formatPace(pace)}</bdi>/ק"מ · עומס {Math.round(model.runStress.get(r.id)?.tss ?? 0)}
                   </span>
+                  {r.best && (
+                    <span className="muted small">
+                      הקטע המהיר: {r.best.distanceKm} ק"מ ב-<bdi dir="ltr">{formatPace(r.best.durationSec / r.best.distanceKm)}</bdi>/ק"מ
+                    </span>
+                  )}
                 </span>
                 {verdict && <span className={`badge badge-${verdict}`}>{PACE_VERDICT_LABEL[verdict]}</span>}
               </button>

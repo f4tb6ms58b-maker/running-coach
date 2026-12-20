@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { CoachModel } from "../../domain/coachModel";
 import { InfoTip } from "../../ui/InfoTip";
 import { addDays, daysBetween } from "../../domain/dates";
@@ -19,9 +20,11 @@ interface Props {
   completed: CompletedRun[];
   model: CoachModel;
   open: (t: SheetTarget) => void;
+  /** Importing runs from the watch. */
+  importCard?: ReactNode;
 }
 
-export function ProgressView({ plan, completed, model, open }: Props) {
+export function ProgressView({ plan, completed, model, open, importCard }: Props) {
   const first = weekStart(model.series[0]?.date ?? plan.settings.startDate);
   const last = weekStart(model.endDate);
   const current = weekStart(model.today);
@@ -58,6 +61,7 @@ export function ProgressView({ plan, completed, model, open }: Props) {
         <div className="col"><FitnessCard fitness={model.fitness} predictions={model.predictions} goalDistanceKm={plan.settings.goalDistanceKm} /></div>
         <div className="col"><PacesCard paces={model.paces} settings={plan.settings} /></div>
       </div>
+      {importCard}
       <RunLog plan={plan} completed={completed} model={model} open={open} />
     </div>
   );

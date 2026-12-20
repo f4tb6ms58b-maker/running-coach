@@ -1,4 +1,4 @@
-import type { PlannedRun, QualitySession, RunType } from "./types";
+import type { LongStyle, PlannedRun, QualitySession, RunType } from "./types";
 import { paceAtIntensity } from "./vdot";
 
 /**
@@ -47,12 +47,18 @@ export const SESSION_INTENSITY: Record<Exclude<RunType, "quality"> | QualitySess
   "race-pace": 0.79,
 };
 
-export function sessionIntensity(run: Pick<PlannedRun, "type" | "session">): number {
-  return run.type === "quality" ? SESSION_INTENSITY[run.session ?? "tempo"] : SESSION_INTENSITY[run.type];
+/** Long runs with faster parts are a little harder than an easy long run. */
+export const LONG_STYLE_INTENSITY: Record<LongStyle, number> = { easy: 0.65, "fast-finish": 0.68, steady: 0.7, "race-blocks": 0.72 };
+
+export function sessionIntensity(run: Pick<PlannedRun, "type" | "session" | "longStyle" | "race">): number {
+  if (run.race) return 0.85;
+  if (run.type === "quality") return SESSION_INTENSITY[run.session ?? "tempo"];
+  if (run.type === "long") return LONG_STYLE_INTENSITY[run.longStyle ?? "easy"];
+  return SESSION_INTENSITY[run.type];
 }
 
 /** Expected duration (sec) and stress of a planned run. */
-export function plannedStress(run: Pick<PlannedRun, "type" | "distanceKm" | "session">, vdot: number): Stress & { durationSec: number } {
+export function plannedStress(run: Pick<PlannedRun, "type" | "distanceKm" | "session" | "longStyle" | "race">, vdot: number): Stress & { durationSec: number } {
   const pace = paceAtIntensity(vdot, sessionIntensity(run));
   const durationSec = pace * run.distanceKm;
   return { ...runStress(run.distanceKm, durationSec, thresholdPaceSec(vdot)), durationSec };

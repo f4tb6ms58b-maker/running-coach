@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { CoachModel } from "../../domain/coachModel";
 import { compliance } from "../../domain/compliance";
 import { formatDuration } from "../../domain/pace";
-import { SESSION_INFO } from "../../domain/qualitySessions";
+import { LONG_INFO, SESSION_INFO } from "../../domain/qualitySessions";
 import { targetPace } from "../../domain/trainingPaces";
 import type { CompletedRun, TrainingPlan } from "../../domain/types";
 import { buildWorkout } from "../../domain/workouts";
@@ -63,7 +63,9 @@ export function WorkoutSheet({ target, plan, completed, model, actions, onClose 
         <StatTile label={<>עומס צפוי <InfoTip term="load" /></>} value={Math.round(expected?.tss ?? 0)} sub="נקודות" />
       </div>
       {run.type === "quality" && run.session && <p className="session-about"><strong>למה האימון הזה?</strong> {SESSION_INFO[run.session].about}</p>}
-      {run.note && <p className="notice">{run.note}</p>}
+      {run.type === "long" && !run.race && <p className="session-about"><strong>למה האימון הזה?</strong> {LONG_INFO[run.longStyle ?? "easy"].about}</p>}
+      {run.race && <p className="session-about"><strong>{run.note ?? "יום המרוץ"}</strong> · מתחילים מעט לאט מהקצב, ומגבירים רק אחרי חצי הדרך. בהצלחה!</p>}
+      {run.note && !run.race && <p className="notice">{run.note}</p>}
       <h3>מבנה האימון</h3>
       <WorkoutSteps workout={workout} />
       {done ? (

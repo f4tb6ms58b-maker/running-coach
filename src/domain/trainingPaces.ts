@@ -19,7 +19,7 @@ export interface TrainingPaces {
    * "fiveK": the athlete's real 5 km time; "estimate": guessed from experience/age/BMI;
    * "runs": raised by recent logged runs.
    */
-  source: "fiveK" | "estimate" | "runs";
+  source: "run" | "fiveK" | "estimate" | "runs";
   /** 5 km time that matches the fitness the paces are built on. */
   fiveKSec: number;
   vdot: number;
@@ -96,7 +96,9 @@ export function recommendedPaces(athlete: Athlete, fitness: FitnessEstimate = ba
  * The pace a whole run is judged by: easy for recovery runs, long for the long run.
  * Quality sessions mix paces, so their average says little; they have no single target.
  */
-export function targetPace(run: Pick<PlannedRun, "type">, paces: TrainingPaces): PaceRange | undefined {
+export function targetPace(run: Pick<PlannedRun, "type" | "race" | "longStyle">, paces: TrainingPaces): PaceRange | undefined {
+  if (run.race) return paces.zones.race;
+  if (run.type === "long" && run.longStyle && run.longStyle !== "easy") return undefined;
   if (run.type === "recovery") return paces.zones.easy;
   if (run.type === "long") return paces.zones.long;
   return undefined;

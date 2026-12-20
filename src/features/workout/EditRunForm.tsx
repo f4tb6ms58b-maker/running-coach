@@ -1,7 +1,7 @@
 import { type FormEvent, useState } from "react";
 import type { RunChanges } from "../../domain/planEdits";
-import { QUALITY_SESSIONS, SESSION_INFO } from "../../domain/qualitySessions";
-import type { PlannedRun, QualitySession, RunType } from "../../domain/types";
+import { LONG_INFO, LONG_STYLES, QUALITY_SESSIONS, SESSION_INFO } from "../../domain/qualitySessions";
+import type { LongStyle, PlannedRun, QualitySession, RunType } from "../../domain/types";
 import { Field } from "../../ui/Field";
 import { RUN_TYPES, RUN_TYPE_LABEL } from "../../ui/labels";
 
@@ -18,6 +18,7 @@ interface Props {
 export function EditRunForm({ run, date, submitLabel, onSave, onDelete }: Props) {
   const [type, setType] = useState<RunType>(run?.type ?? "recovery");
   const [session, setSession] = useState<QualitySession>(run?.session ?? "tempo");
+  const [longStyle, setLongStyle] = useState<LongStyle>(run?.longStyle ?? "easy");
   const [distance, setDistance] = useState(String(run?.distanceKm ?? 5));
   const [day, setDay] = useState(run?.date ?? date);
   const [time, setTime] = useState(run?.time ?? "");
@@ -29,7 +30,7 @@ export function EditRunForm({ run, date, submitLabel, onSave, onDelete }: Props)
     e.preventDefault();
     setError(null);
     try {
-      await onSave({ type, session: type === "quality" ? session : undefined, distanceKm: Number(distance), date: day, time, note });
+      await onSave({ type, session: type === "quality" ? session : undefined, longStyle: type === "long" ? longStyle : undefined, distanceKm: Number(distance), date: day, time, note });
     } catch (err) {
       setError(err instanceof Error ? err.message : "השמירה נכשלה");
     }
@@ -46,6 +47,13 @@ export function EditRunForm({ run, date, submitLabel, onSave, onDelete }: Props)
         <Field label="אימון האיכות" hint={SESSION_INFO[session].about}>
           <select id="edit-session" value={session} onChange={(e) => setSession(e.target.value as QualitySession)}>
             {QUALITY_SESSIONS.map((q) => <option key={q} value={q}>{SESSION_INFO[q].label}</option>)}
+          </select>
+        </Field>
+      )}
+      {type === "long" && !run?.race && (
+        <Field label="סגנון הריצה הארוכה" hint={LONG_INFO[longStyle].about}>
+          <select id="edit-long" value={longStyle} onChange={(e) => setLongStyle(e.target.value as LongStyle)}>
+            {LONG_STYLES.map((l) => <option key={l} value={l}>{LONG_INFO[l].label}</option>)}
           </select>
         </Field>
       )}

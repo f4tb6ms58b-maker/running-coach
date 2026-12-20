@@ -14,13 +14,16 @@ const MIN_DURATION_SEC = 6 * 60;
 const MIN_DISTANCE_KM = 1;
 const FASTEST_PLAUSIBLE_PACE_SEC = 150; // 2:30/km: anything faster is a typo
 const MAX_PLAUSIBLE_VDOT = 85;
+/** A best stretch shorter than this overstates fitness (anyone can sprint 1 km). */
+export const MIN_BEST_KM = 3;
 
 /**
  * "effort": the run treated as if it were a race. You cannot run faster than your fitness
  * allows, so this is a proven floor: exact for a real race, low for an easy run.
  * "tempo": a tempo run that felt fine, read as threshold pace.
+ * "best": the fastest continuous stretch inside a run (from a watch file), read like "effort".
  */
-export type EvidenceMethod = "effort" | "tempo";
+export type EvidenceMethod = "effort" | "tempo" | "best";
 
 export interface FitnessEvidence {
   runId: string;
@@ -34,20 +37,25 @@ export interface FitnessEvidence {
 export interface FitnessEstimate {
   vdot: number;
   baselineVdot: number;
-  /** Where the baseline came from: the athlete's 5 km time or an estimate. */
-  baselineSource: "fiveK" | "estimate";
+  /** Where the baseline came from: a run the athlete entered, an older 5 km time, or an estimate. */
+  baselineSource: "run" | "fiveK" | "estimate";
   /** The run that raised fitness above the baseline, if any. */
   evidence?: FitnessEvidence;
 }
 
 /** Fitness from the athlete's details only, before any logged run. */
 export function baselineFitness(athlete: Athlete): FitnessEstimate {
+  const base = athlete.baseRun;
+  if (base && isPlausible({ distanceKm: base.distanceKm, durationSec: base.timeSec })) {
+    const vdot = Math.min(MAX_PLAUSIBLE_VDOT, vdotFromRace(base.distanceKm, base.timeSec));
+    return { vdot, baselineVdot: vdot, baselineSource: "run" };
+  }
   const actual = actualFiveKSec(athlete);
   const vdot = vdotFromRace(5, actual ?? estimateFiveKSec(athlete));
   return { vdot, baselineVdot: vdot, baselineSource: actual ? "fiveK" : "estimate" };
 }
 
-function isPlausible(run: CompletedRun): boolean {
+function isPlausible(run: Pick<CompletedRun, "distanceKm" | "durationSec">): boolean {
   return (
     run.distanceKm >= MIN_DISTANCE_KM &&
     run.durationSec >= MIN_DURATION_SEC &&
@@ -60,6 +68,10 @@ export function runEvidence(run: CompletedRun, planned?: Pick<PlannedRun, "type"
   if (!isPlausible(run)) return [];
   const base = { runId: run.id, date: run.date, distanceKm: run.distanceKm, durationSec: run.durationSec };
   const list: FitnessEvidence[] = [{ ...base, vdot: vdotFromRace(run.distanceKm, run.durationSec), method: "effort" }];
+  // The fastest stretch inside the run (a tempo block, the last km of a race…), 3 km or more.
+  if (run.best && run.best.distanceKm >= MIN_BEST_KM && isPlausible(run.best)) {
+    list.push({ ...base, distanceKm: run.best.distanceKm, durationSec: run.best.durationSec, vdot: vdotFromRace(run.best.distanceKm, run.best.durationSec), method: "best" });
+  }
   // A tempo that felt hard (1-2) was probably above threshold, so it says nothing reliable.
   if (planned?.type === "quality" && planned.session === "tempo" && (run.feel === undefined || run.feel >= 3)) {
     const velocity = (run.distanceKm * 1000) / (run.durationSec / 60);
@@ -87,7 +99,7 @@ export function estimateFitness(
     .filter((r) => r.date > from && r.date <= today)
     .flatMap((r) => runEvidence(r, r.plannedRunId ? plannedById.get(r.plannedRunId) : undefined));
 
-  const proven = Math.max(baseline.vdot, ...evidence.filter((e) => e.method === "effort").map((e) => e.vdot));
+  const proven = Math.max(baseline.vdot, ...evidence.filter((e) => e.method !== "tempo").map((e) => e.vdot));
   const tempoCap = proven * (1 + TEMPO_MAX_GAIN);
 
   let best: FitnessEvidence | undefined;

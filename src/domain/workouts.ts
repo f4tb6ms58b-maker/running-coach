@@ -1,5 +1,5 @@
 import type { PaceRange, TrainingPaces } from "./trainingPaces";
-import type { PlannedRun, QualitySession } from "./types";
+import type { LongStyle, PlannedRun, QualitySession } from "./types";
 
 export type StepKind = "warmup" | "steady" | "work" | "recover" | "cooldown";
 
@@ -39,11 +39,47 @@ export function repDistanceKm(mainKm: number): number {
  */
 export function buildWorkout(run: PlannedRun, paces: TrainingPaces): Workout {
   const z = paces.zones;
+  if (run.race) {
+    return { steps: [{ kind: "work", distanceKm: run.distanceKm, pace: z.race, label: "המרוץ" }], totalKm: run.distanceKm };
+  }
+  if (run.type === "long") return buildLong(run.longStyle ?? "easy", run.distanceKm, paces);
   if (run.type !== "quality") {
-    const pace = run.type === "long" ? z.long : z.easy;
-    return { steps: [{ kind: "steady", distanceKm: run.distanceKm, pace }], totalKm: run.distanceKm };
+    return { steps: [{ kind: "steady", distanceKm: run.distanceKm, pace: z.easy }], totalKm: run.distanceKm };
   }
   return buildQuality(run.session ?? "tempo", run.distanceKm, paces);
+}
+
+/**
+ * The long run by style: easy all the way; easy with a fast finish (last ~20%, at most 5 km,
+ * at marathon pace); a steady middle block (~40% at marathon pace); or race-pace blocks
+ * (3 km at race pace with 1 km easy between, up to 12 km of race pace).
+ */
+export function buildLong(style: LongStyle, distanceKm: number, paces: TrainingPaces): Workout {
+  const z = paces.zones;
+  const d = distanceKm;
+  const easy = (km: number, label?: string): WorkoutStep => ({ kind: "steady", distanceKm: round1(km), pace: z.long, ...(label ? { label } : {}) });
+  const done = (steps: WorkoutStep[]): Workout => ({ steps: steps.filter((s) => s.distanceKm > 0), totalKm: total(steps) });
+
+  if (style === "fast-finish" && d >= 6) {
+    const fast = round1(Math.min(5, Math.max(1, d * 0.2)));
+    return done([easy(d - fast), { kind: "work", distanceKm: fast, pace: z.marathon, label: "סיום מהיר (קצב מרתון)" }]);
+  }
+  if (style === "steady" && d >= 8) {
+    const first = round1(d * 0.35);
+    const block = round1(d * 0.4);
+    return done([easy(first), { kind: "work", distanceKm: block, pace: z.marathon, label: "קטע יציב (קצב מרתון)" }, easy(d - first - block, "חזרה לקצב קל")]);
+  }
+  if (style === "race-blocks" && d >= 10) {
+    const warm = round1(Math.min(3, d * 0.2));
+    const n = Math.max(1, Math.min(Math.floor(MAX_WORK_KM.race / 3), Math.floor((d - warm - 1) * 0.5 / 3)));
+    const label = `קצב ${paces.raceKm >= 42 ? "מרתון" : paces.raceKm >= 21 ? "חצי מרתון" : "מרוץ"}`;
+    const middle: WorkoutStep[] = [
+      { kind: "work", distanceKm: 3, pace: z.race, repeat: n, label },
+      { kind: "recover", distanceKm: 1, pace: z.long, repeat: n, label: "קל" },
+    ];
+    return done([easy(warm, "התחלה קלה"), ...middle, easy(d - warm - total(middle), "סיום קל")]);
+  }
+  return done([easy(d)]);
 }
 
 export function buildQuality(session: QualitySession, distanceKm: number, paces: TrainingPaces): Workout {

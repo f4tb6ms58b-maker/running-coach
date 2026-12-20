@@ -1,4 +1,4 @@
-import { SESSION_INFO } from "./qualitySessions";
+import { LONG_INFO, SESSION_INFO } from "./qualitySessions";
 import type { PlannedRun } from "./types";
 import { formatPaceRange } from "./pace";
 import type { Workout, WorkoutStep, StepKind } from "./workouts";
@@ -48,6 +48,12 @@ const FIT_NAME: Record<PlannedRun["type"], string> = {
 /** The workout's name on the watch (ASCII: watches show it reliably), e.g. "Tempo 8km 22.12". */
 export function fitWorkoutName(run: PlannedRun): string {
   const [, m, d] = run.date.split("-");
-  const name = run.type === "quality" && run.session ? SESSION_INFO[run.session].fit : FIT_NAME[run.type];
+  const name = run.race
+    ? "Race"
+    : run.type === "quality" && run.session
+    ? SESSION_INFO[run.session].fit
+    : run.type === "long" && run.longStyle
+    ? LONG_INFO[run.longStyle].fit
+    : FIT_NAME[run.type];
   return `${name} ${run.distanceKm}km ${Number(d)}.${Number(m)}`;
 }

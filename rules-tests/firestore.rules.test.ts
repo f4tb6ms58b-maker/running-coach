@@ -165,6 +165,18 @@ describe("change log", () => {
   });
 });
 
+describe("watch imports and recent runs", () => {
+  it("a run may carry where it came from and its fastest stretch", async () => {
+    await assertSucceeds(addDoc(collection(dana(), "trainees/dana/runs"), { ...run, source: "fit:1103828340", best: { distanceKm: 5, durationSec: 1320 } }));
+    await assertFails(addDoc(collection(dana(), "trainees/dana/runs"), { ...run, best: { distanceKm: -5, durationSec: 1320 } }));
+    await assertFails(addDoc(collection(dana(), "trainees/dana/runs"), { ...run, source: "x".repeat(81) }));
+  });
+  it("the profile may hold a recent run of any distance", async () => {
+    await assertSucceeds(updateDoc(doc(dana(), "trainees/dana"), { profile: { ...profile, baseRun: { distanceKm: 10, timeSec: 3150 } } }));
+    await assertFails(updateDoc(doc(dana(), "trainees/dana"), { profile: { ...profile, baseRun: { distanceKm: 10, timeSec: "fast" } } }));
+  });
+});
+
 describe("guards", () => {
   it("rejects malformed data", async () => {
     await assertFails(updateDoc(doc(dana(), "trainees/dana"), { profile: { ...profile, id: "other" } }));

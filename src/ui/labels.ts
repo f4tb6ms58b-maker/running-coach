@@ -3,7 +3,7 @@ import type { EvidenceMethod } from "../domain/fitnessEstimate";
 import type { FormZone } from "../domain/performance";
 import type { GoalVerdict } from "../domain/raceProjection";
 import type { CautionReason, PaceVerdict } from "../domain/trainingPaces";
-import { SESSION_INFO } from "../domain/qualitySessions";
+import { LONG_INFO, SESSION_INFO } from "../domain/qualitySessions";
 import type { Experience, Feel, PlannedRun, RunType } from "../domain/types";
 import type { StepKind } from "../domain/workouts";
 
@@ -19,8 +19,11 @@ export const RUN_TYPES: RunType[] = ["recovery", "quality", "long"];
 export { runTitle } from "../domain/qualitySessions";
 
 /** Short name for calendar chips. */
-export function runShort(run: Pick<PlannedRun, "type" | "session">): string {
-  return run.type === "quality" && run.session ? SESSION_INFO[run.session].short : RUN_TYPE_SHORT[run.type];
+export function runShort(run: Pick<PlannedRun, "type" | "session" | "longStyle" | "race">): string {
+  if (run.race) return "🏁 מרוץ";
+  if (run.type === "quality" && run.session) return SESSION_INFO[run.session].short;
+  if (run.type === "long" && run.longStyle) return LONG_INFO[run.longStyle].short;
+  return RUN_TYPE_SHORT[run.type];
 }
 
 export const EXPERIENCE_LABEL: Record<Experience, string> = {
@@ -67,6 +70,7 @@ export const PACE_VERDICT_LABEL: Record<PaceVerdict, string> = {
 export const EVIDENCE_LABEL: Record<EvidenceMethod, string> = {
   effort: "ריצה",
   tempo: "ריצת טמפו",
+  best: "הקטע המהיר בריצה",
 };
 
 export const COMPLIANCE_LABEL: Record<Compliance, string> = {

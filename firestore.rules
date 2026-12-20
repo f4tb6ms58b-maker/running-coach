@@ -16,12 +16,20 @@ service cloud.firestore {
     function validProfile(p, id) {
       return p == null || (p is map
         && p.keys().hasAll(['id', 'name', 'experience', 'currentWeeklyKm'])
-        && p.keys().hasOnly(['id', 'name', 'age', 'weightKg', 'heightCm', 'experience', 'currentWeeklyKm', 'best5kMin', 'notes'])
+        && p.keys().hasOnly(['id', 'name', 'age', 'weightKg', 'heightCm', 'experience', 'currentWeeklyKm', 'best5kMin', 'baseRun', 'notes'])
         && p.id == id
         && p.name is string && p.name.size() > 0 && p.name.size() <= 60
         && p.experience in ['beginner', 'intermediate', 'advanced']
         && p.currentWeeklyKm is number && p.currentWeeklyKm >= 0 && p.currentWeeklyKm <= 300
-        && (!('notes' in p) || (p.notes is string && p.notes.size() <= 2000)));
+        && (!('notes' in p) || (p.notes is string && p.notes.size() <= 2000))
+        && (!('baseRun' in p) || validEffort(p.baseRun.distanceKm, p.baseRun.timeSec, p.baseRun)));
+    }
+
+    // A distance (km) and a time (s), e.g. a recent race or the fastest stretch of a run.
+    function validEffort(km, sec, m) {
+      return m is map && m.keys().hasOnly(['distanceKm', 'timeSec', 'durationSec'])
+        && km is number && km > 0 && km <= 400
+        && sec is number && sec > 0 && sec <= 360000;
     }
 
     function validPlan(p, id) {
@@ -87,7 +95,9 @@ service cloud.firestore {
       match /runs/{runId} {
         function validRun(r) {
           return r.keys().hasAll(['date', 'distanceKm', 'durationSec'])
-            && r.keys().hasOnly(['plannedRunId', 'date', 'distanceKm', 'durationSec', 'feel', 'notes'])
+            && r.keys().hasOnly(['plannedRunId', 'date', 'distanceKm', 'durationSec', 'feel', 'notes', 'source', 'best'])
+            && (!('source' in r) || (r.source is string && r.source.size() <= 80))
+            && (!('best' in r) || validEffort(r.best.distanceKm, r.best.durationSec, r.best))
             && r.date is string && r.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
             && r.distanceKm is number && r.distanceKm > 0 && r.distanceKm <= 400
             && r.durationSec is number && r.durationSec > 0 && r.durationSec <= 360000

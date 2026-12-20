@@ -15,6 +15,9 @@ export type QualitySession =
   | "speed"
   | "race-pace";
 
+/** Variations of the long run, so it is not the same steady run every week. */
+export type LongStyle = "easy" | "fast-finish" | "steady" | "race-blocks";
+
 export type Experience = "beginner" | "intermediate" | "advanced";
 
 export interface Athlete {
@@ -24,15 +27,27 @@ export interface Athlete {
   weightKg?: number;
   heightCm?: number;
   experience: Experience;
+  /** Weekly km before the plan; the plan's weekly range replaces it when a plan is built. */
   currentWeeklyKm: number;
+  /** Older profiles: a 5 km time in minutes. New ones use baseRun. */
   best5kMin?: number;
+  /** A recent run or race at full effort, any distance: the starting point for fitness and paces. */
+  baseRun?: { distanceKm: number; timeSec: number };
   notes?: string;
 }
 
 export interface PlanSettings {
   goalDistanceKm: number;
+  /** Target time in minutes (may be fractional: 52.5 = 52:30). */
   goalTimeMin?: number;
   weeks: number;
+  /** Weekly km range for this plan (at most 5 km apart): it starts at the bottom and builds to the top. */
+  weeklyKmMin?: number;
+  weeklyKmMax?: number;
+  /** A specific race: the plan ends on its date. */
+  raceName?: string;
+  /** ISO date of the race. */
+  raceDate?: string;
   /** ISO date, YYYY-MM-DD */
   startDate: string;
   /** One entry per run in the week; the length is the number of runs per week. */
@@ -46,6 +61,10 @@ export interface PlannedRun {
   type: RunType;
   /** Which quality session (quality runs only). */
   session?: QualitySession;
+  /** How the long run is run (long runs only; none means easy). */
+  longStyle?: LongStyle;
+  /** Race day: the run is the race itself. */
+  race?: boolean;
   distanceKm: number;
   /** Optional time of day, "HH:MM" (24h). */
   time?: string;
@@ -70,4 +89,8 @@ export interface CompletedRun {
   durationSec: number;
   feel?: Feel;
   notes?: string;
+  /** Where an imported run came from (e.g. "fit:1103828340", "icu:i123"), to skip duplicates. */
+  source?: string;
+  /** Fastest continuous stretch inside the run (from a watch file), when it says more about fitness than the whole run. */
+  best?: { distanceKm: number; durationSec: number };
 }

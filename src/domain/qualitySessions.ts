@@ -1,4 +1,4 @@
-import type { Experience, PlannedRun, QualitySession, RunType, TrainingPlan } from "./types";
+import type { Experience, LongStyle, PlannedRun, QualitySession, RunType, TrainingPlan } from "./types";
 
 export type PaceZone = "recovery" | "easy" | "long" | "marathon" | "threshold" | "interval" | "repetition" | "race";
 
@@ -31,10 +31,22 @@ export const SESSION_INFO: Record<QualitySession, SessionInfo> = {
 
 export const QUALITY_SESSIONS = Object.keys(SESSION_INFO) as QualitySession[];
 
-/** Hebrew name of a planned run: the session for quality runs. */
+export const LONG_INFO: Record<LongStyle, Omit<SessionInfo, "zone">> = {
+  easy: { label: "ריצה ארוכה", short: "ארוכה", fit: "Long run", about: "ריצה ארוכה בקצב שיחה: בונה סיבולת, ומרגילה את הגוף ואת הראש לזמן על הרגליים." },
+  "fast-finish": { label: "ארוכה + סיום מהיר", short: "ארוכה+", fit: "Long fast finish", about: "רוב הריצה קלה, והקילומטרים האחרונים בקצב מרתון: מלמד לשמור על קצב כשהרגליים עייפות." },
+  steady: { label: "ארוכה עם קטע יציב", short: "יציבה", fit: "Long steady", about: "באמצע הריצה קטע ארוך בקצב מרתון: סיבולת בקצב גבוה מהקצב הקל, בלי להגיע לסף." },
+  "race-blocks": { label: "ארוכה עם קצב מרוץ", short: "בלוקים", fit: "Long race pace", about: "בתוך הריצה הארוכה קטעים בקצב של מרוץ היעד: מתרגלים את הקצב על רגליים עייפות, כמו בסוף המרוץ." },
+};
+
+export const LONG_STYLES = Object.keys(LONG_INFO) as LongStyle[];
+
+/** Hebrew name of a planned run: the session for quality runs, the style for long runs. */
 const TYPE_HE: Record<RunType, string> = { recovery: "ריצת התאוששות", quality: "אימון איכות", long: "ריצה ארוכה" };
-export function runTitle(run: Pick<PlannedRun, "type" | "session">): string {
-  return run.type === "quality" && run.session ? SESSION_INFO[run.session].label : TYPE_HE[run.type];
+export function runTitle(run: Pick<PlannedRun, "type" | "session" | "longStyle" | "race">): string {
+  if (run.race) return "🏁 יום המרוץ";
+  if (run.type === "quality" && run.session) return SESSION_INFO[run.session].label;
+  if (run.type === "long" && run.longStyle) return LONG_INFO[run.longStyle].label;
+  return TYPE_HE[run.type];
 }
 
 export type Phase = "base" | "build" | "peak" | "taper";
@@ -90,6 +102,39 @@ export function chooseSessions(weeklyTypes: RunType[], weeks: number, goalKm: nu
       next[phase] = i + 1;
       return list[i % list.length];
     });
+  });
+}
+
+/**
+ * The long run's style in each phase. Base weeks are mostly easy; build adds a fast finish
+ * and a steady block; the peak brings race pace into the long run (half marathon and up).
+ * Beginners get more easy long runs. The taper is easy.
+ */
+export function longRotation(phase: Phase, goalKm: number, experience: Experience): LongStyle[] {
+  const beginner = experience === "beginner";
+  switch (phase) {
+    case "base":
+      return beginner ? ["easy"] : ["easy", "easy", "fast-finish"];
+    case "build":
+      return beginner ? ["easy", "fast-finish", "easy"] : ["easy", "fast-finish", "easy", "steady"];
+    case "peak":
+      if (goalKm >= 21) return beginner ? ["easy", "race-blocks", "easy", "fast-finish"] : ["race-blocks", "easy", "fast-finish", "race-blocks", "steady"];
+      return beginner ? ["easy", "fast-finish"] : ["steady", "easy", "fast-finish"];
+    case "taper":
+      return ["easy"];
+  }
+}
+
+/** One style per week for the long run; lighter weeks keep it easy and do not advance the rotation. */
+export function chooseLongStyles(weeks: number, goalKm: number, experience: Experience, lighter: boolean[] = []): LongStyle[] {
+  const phases = weekPhases(weeks, goalKm);
+  const next: Partial<Record<Phase, number>> = {};
+  return phases.map((phase, w) => {
+    if (lighter[w]) return "easy";
+    const list = longRotation(phase, goalKm, experience);
+    const i = next[phase] ?? 0;
+    next[phase] = i + 1;
+    return list[i % list.length];
   });
 }
 

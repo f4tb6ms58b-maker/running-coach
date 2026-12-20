@@ -46,11 +46,13 @@ export function PacesCard({ paces, settings }: Props) {
         ))}
       </ul>
       <p className="muted small">
-        {paces.source === "fiveK"
+        {paces.source === "run"
+          ? <>לפי הריצה שהוזנה (שווה ערך ל-5 ק"מ ב-<bdi dir="ltr">{formatDuration(paces.fiveKSec)}</bdi>). מתעדכן אוטומטית מריצות שמתועדות או מיובאות מהשעון.</>
+          : paces.source === "fiveK"
           ? <>לפי 5 ק"מ ב-<bdi dir="ltr">{formatDuration(paces.fiveKSec)}</bdi>.</>
           : paces.source === "runs"
           ? <>מעודכן לפי ריצות אחרונות (שווה ערך ל-5 ק"מ ב-<bdi dir="ltr">{formatDuration(paces.fiveKSec)}</bdi>).</>
-          : <>אין זמן 5 ק"מ, אז הקצבים לפי הערכה (<bdi dir="ltr">{formatDuration(paces.fiveKSec)}</bdi>) מניסיון, גיל ומשקל. כדאי למדוד 5 ק"מ ולעדכן.</>}
+          : <>אין עדיין ריצה מדודה, אז הקצבים לפי הערכה (<bdi dir="ltr">{formatDuration(paces.fiveKSec)}</bdi>) מניסיון, גיל ומשקל. כדאי להזין ריצה אחרונה (מרחק וזמן) או לייבא ריצות מהשעון.</>}
         {paces.cautionReasons.length > 0 && (
           <> טווח הריצות הקלות הורחב לכיוון איטי ({paces.cautionReasons.map((r) => CAUTION_LABEL[r]).join(", ")}).</>
         )}

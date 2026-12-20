@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { buildCoachModel } from "../domain/coachModel";
-import { generatePlan } from "../domain/planGenerator";
+import { generatePlan, rebuildPlan } from "../domain/planGenerator";
 import { type RunChanges, addRun, removeRun, updateRun } from "../domain/planEdits";
 import type { Athlete, CompletedRun, PlanSettings, PlannedRun } from "../domain/types";
 import { normalizePlan } from "../domain/qualitySessions";
@@ -44,11 +44,22 @@ export function useAthleteData(store: AthleteStore) {
         note("עדכן את הפרטים הכלליים");
       },
       buildPlan: async (a: Athlete, settings: PlanSettings) => {
-        await store.savePlan(generatePlan(a, settings, `${newId()}-`));
-        note(`בנה תוכנית ${plan ? "מחדש" : "חדשה"}: ${settings.goalDistanceKm} ק"מ, ${settings.weeks} שבועות`);
+        await store.savePlan(rebuildPlan(plan ?? null, generatePlan(a, settings, `${newId()}-`), today));
+        // The plan's weekly range is now the athlete's weekly km.
+        if (settings.weeklyKmMin !== undefined && a.currentWeeklyKm !== settings.weeklyKmMin) {
+          await store.saveProfile({ ...a, currentWeeklyKm: settings.weeklyKmMin });
+        }
+        const range = settings.weeklyKmMin !== undefined ? `, ${settings.weeklyKmMin}–${settings.weeklyKmMax} ק"מ בשבוע` : "";
+        const race = settings.raceName ? `, ${settings.raceName}` : "";
+        note(`בנה תוכנית ${plan ? "מחדש" : "חדשה"}: ${settings.goalDistanceKm} ק"מ, ${settings.weeks} שבועות${range}${race}`);
       },
       logRun: (run: Omit<CompletedRun, "id">) =>
         guard(store.addRun(run).then(() => note(`תיעד ריצה של ${run.distanceKm} ק"מ`))),
+      /** Imported runs from the watch, logged one by one, with one line in the change log. */
+      importRuns: async (runs: Omit<CompletedRun, "id">[], from: string) => {
+        for (const r of runs) await store.addRun(r);
+        if (runs.length) note(`ייבא ${runs.length === 1 ? "ריצה אחת" : `${runs.length} ריצות`} מ${from}`);
+      },
       deleteRun: (id: string) => guard(store.deleteRun(id).then(() => note("מחק תיעוד של ריצה"))),
       /** These throw on invalid input (shown in the form) and reject if saving fails. */
       editPlannedRun: async (runId: string, changes: RunChanges) => {
@@ -71,7 +82,7 @@ export function useAthleteData(store: AthleteStore) {
         guard(store.savePlan(removeRun(plan, runId)).then(() => gone && note(describeRunRemoved(gone))));
       },
     };
-  }, [store, data?.plan]);
+  }, [store, data?.plan, today]);
 
   return { data, model, error, actions };
 }
