@@ -144,6 +144,10 @@ export function garminClient(cfg: ClientConfig) {
       const j = (await res.json().catch(() => ({}))) as { scheduleId?: number | string };
       return j.scheduleId === undefined ? "" : String(j.scheduleId);
     },
+    /** Removes a workout from the user's Garmin library. TO VERIFY. */
+    async deleteWorkout(accessToken: string, workoutId: string): Promise<void> {
+      await call(`${GARMIN_URLS.workout}/${encodeURIComponent(workoutId)}`, { method: "DELETE", headers: bearer(accessToken) });
+    },
     /** Takes a scheduled workout off its day (before moving it to another). TO VERIFY. */
     async unschedule(accessToken: string, scheduleId: string): Promise<void> {
       await call(`${GARMIN_URLS.schedule}/${encodeURIComponent(scheduleId)}`, { method: "DELETE", headers: bearer(accessToken) });

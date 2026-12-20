@@ -204,6 +204,7 @@ describe("Garmin", () => {
     await assertFails(getDoc(doc(dana(), "garminConnections/dana")));
     await assertFails(setDoc(doc(dana(), "garminUsers/g1"), { uid: "dana" }));
     await assertFails(setDoc(doc(dana(), "garminOauthStates/s1"), { uid: "dana" }));
+    await assertFails(setDoc(doc(dana(), "garminQuota/dana"), { windowStart: 0, count: 0 }));
   });
 });
 

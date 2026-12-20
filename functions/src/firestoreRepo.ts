@@ -1,12 +1,15 @@
 import { type Firestore, FieldValue } from "firebase-admin/firestore";
 import type { PendingHandshake, Repo, StatusDoc, StoredConnection } from "./core/connection";
+import { HOURLY_QUOTA, type ExportRepo, type StoredExport } from "./core/exports";
 
 /**
  * Where the server keeps Garmin data (all out of the browser's reach, see firestore.rules):
  *   garminConnections/{uid}        sealed tokens and the Garmin user id
  *   garminUsers/{garminUserId}     { uid }: whom a webhook from Garmin is about
  *   garminOauthStates/{state}      a started handshake, single use, 10 minutes
+ *   garminQuota/{uid}              { windowStart, count }: requests this hour
  *   trainees/{uid}/garmin/connection   the status the trainee and coach see
+ *   trainees/{uid}/garmin/export_{runId}   where each sent workout stands
  */
 export function firestoreRepo(db: Firestore): Repo {
   const conn = (uid: string) => db.doc(`garminConnections/${uid}`);
@@ -68,6 +71,43 @@ export function firestoreRepo(db: Firestore): Repo {
         { status: s.status, message: s.message ?? FieldValue.delete(), ...(s.lastSyncAt ? { lastSyncAt: s.lastSyncAt } : {}), updatedAt: Date.now() },
         { merge: true },
       );
+    },
+  };
+}
+
+export function firestoreExportRepo(db: Firestore): ExportRepo {
+  const ref = (uid: string, runId: string) => db.doc(`trainees/${uid}/garmin/export_${runId}`);
+  return {
+    async getExport(uid, runId) {
+      const snap = await ref(uid, runId).get();
+      return snap.exists ? (snap.data() as StoredExport) : null;
+    },
+    beginExport(uid, runId, hash, now, busyMs) {
+      return db.runTransaction(async (tx) => {
+        const snap = await tx.get(ref(uid, runId));
+        const before = snap.exists ? (snap.data() as StoredExport) : null;
+        if (before?.status === "pending" && now - before.at < busyMs) return "busy" as const;
+        tx.set(ref(uid, runId), { ...(before ?? {}), status: "pending", hash, at: now, error: FieldValue.delete() }, { merge: true });
+        return before;
+      });
+    },
+    async setExport(uid, runId, e) {
+      await ref(uid, runId).set(e); // whole doc: fields left out are gone
+    },
+    async deleteExport(uid, runId) {
+      await ref(uid, runId).delete();
+    },
+    takeQuota(uid, now) {
+      const q = db.doc(`garminQuota/${uid}`);
+      return db.runTransaction(async (tx) => {
+        const snap = await tx.get(q);
+        const start = snap.get("windowStart");
+        const fresh = typeof start !== "number" || now - start >= 3_600_000;
+        const count = fresh ? 0 : Number(snap.get("count")) || 0;
+        if (count >= HOURLY_QUOTA) return false;
+        tx.set(q, { windowStart: fresh ? now : start, count: count + 1 });
+        return true;
+      });
     },
   };
 }

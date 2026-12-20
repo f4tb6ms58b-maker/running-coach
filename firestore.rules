@@ -145,6 +145,7 @@ service cloud.firestore {
     match /garminConnections/{uid} { allow read, write: if false; }
     match /garminUsers/{garminUserId} { allow read, write: if false; }
     match /garminOauthStates/{state} { allow read, write: if false; }
+    match /garminQuota/{uid} { allow read, write: if false; }
 
     // athletes/{id}: plans from the old shared links. Read-only, by id, so a signed-in trainee
     // can move theirs into their account. No new ones, no changes.
