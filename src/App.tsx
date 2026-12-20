@@ -2,6 +2,7 @@ import { AthleteApp } from "./features/athlete/AthleteApp";
 import { AuthScreen } from "./features/auth/AuthScreen";
 import { CoachApp } from "./features/coach/CoachApp";
 import { useSession } from "./state/useSession";
+import { Loading } from "./ui/Loading";
 
 /**
  * Local mode: one runner in this browser. With the cloud: sign in; trainees see their own plan
@@ -11,7 +12,7 @@ export function App() {
   const session = useSession();
   switch (session.kind) {
     case "loading":
-      return <p className="loading">טוען…</p>;
+      return <Loading />;
     case "error":
       return <p className="error-bar" role="alert">{session.message}</p>;
     case "local":

@@ -62,7 +62,7 @@ export function ActivityCard({ log, athleteId }: { log: ActivityLog; athleteId: 
           <button type="button" className="link" onClick={() => { prefs.set(seenKey, String(now)); setSeen(now); }}>סימון כנקרא</button>
         )}
       </div>
-      {items === null && <p className="muted small">טוען…</p>}
+      {items === null && <p className="muted small" role="status">טוען…</p>}
       {items?.length === 0 && <p className="muted small">כאן יופיעו שינויים שהמתאמן והמאמן עושים בתוכנית.</p>}
       <ul className="activity">
         {shown.map((i) => (

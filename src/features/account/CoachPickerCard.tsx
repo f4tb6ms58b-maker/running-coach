@@ -35,7 +35,7 @@ export function CoachPickerCard({ api }: { api: AccountApi }) {
     <section className="card stack">
       <h2>המאמן שלי</h2>
       {coach === undefined ? (
-        <p className="muted">טוען…</p>
+        <p className="muted" role="status">טוען…</p>
       ) : coach ? (
         <p>
           <strong>{coach.displayName}</strong> <span className="muted small">(<bdi dir="ltr">{coach.username}</bdi>)</span>
@@ -57,7 +57,7 @@ export function CoachPickerCard({ api }: { api: AccountApi }) {
           {coaches && coaches.length > 5 && (
             <input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="חיפוש לפי שם" aria-label="חיפוש מאמן" />
           )}
-          {coaches === null && !error && <p className="muted">טוען את רשימת המאמנים…</p>}
+          {coaches === null && !error && <p className="muted" role="status">טוען את רשימת המאמנים…</p>}
           {coaches?.length === 0 && <p className="muted">עוד אין מאמנים רשומים.</p>}
           <ul className="coach-list">
             {shown.map((c) => (

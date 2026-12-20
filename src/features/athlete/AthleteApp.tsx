@@ -15,6 +15,7 @@ import { ProgressView } from "../progress/ProgressView";
 import { type SheetTarget, WorkoutSheet } from "../workout/WorkoutSheet";
 import { prefs } from "../../storage/storage";
 import { Intro } from "../intro/Intro";
+import { Loading } from "../../ui/Loading";
 import { Setup } from "./Setup";
 
 interface Props {
@@ -49,7 +50,7 @@ export function AthleteApp({ store, extras, account, coachView }: Props) {
       </span>
     </div>
   );
-  if (!data) return <div className="app">{coachBar}{errorBar ?? <p className="loading">טוען…</p>}</div>;
+  if (!data) return <div className="app">{coachBar}{errorBar ?? <main><Loading /></main>}</div>;
 
   const { athlete, plan, completed } = data;
   if (!athlete || !plan || !model) {
@@ -92,7 +93,7 @@ export function AthleteApp({ store, extras, account, coachView }: Props) {
           <Dashboard athlete={athlete} plan={plan} completed={completed} model={model} open={setSheet} showProgress={() => go("progress")} activity={store.activity} />
         )}
         {route === "calendar" && (
-          <CalendarView plan={plan} completed={completed} model={model} open={setSheet} moveTo={(id, date) => actions.editPlannedRun(id, { date }).catch(() => {})} />
+          <CalendarView plan={plan} completed={completed} model={model} open={setSheet} moveTo={actions.movePlannedRun} />
         )}
         {route === "progress" && <ProgressView plan={plan} completed={completed} model={model} open={setSheet} importCard={<ImportRunsCard plan={plan} completed={completed} model={model} actions={actions} />} />}
         {route === "profile" && <ProfileView athlete={athlete} plan={plan} model={model} actions={actions} extras={extras} accountCards={accountCards} onShowIntro={() => setShowIntro(true)} />}

@@ -70,6 +70,14 @@ export function useAthleteData(store: AthleteStore) {
         await store.savePlan(next);
         note(describeRunChange(before, after));
       },
+      /** Drag to another day: a failure shows in the error bar instead of throwing. */
+      movePlannedRun: (runId: string, date: string) => {
+        if (!plan) return;
+        const before = plan.runs.find((r) => r.id === runId);
+        if (!before) return;
+        const next = updateRun(plan, runId, { date });
+        guard(store.savePlan(next).then(() => note(describeRunChange(before, next.runs.find((r) => r.id === runId)!))));
+      },
       addPlannedRun: async (run: Omit<PlannedRun, "id">) => {
         if (!plan) return;
         const next = addRun(plan, run, `own-${newId()}`);

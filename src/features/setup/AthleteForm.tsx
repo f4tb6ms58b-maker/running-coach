@@ -51,7 +51,7 @@ export function AthleteForm({ athlete, athleteId, submitLabel, onSubmit, onCance
           <input id="ath-height" type="number" inputMode="numeric" value={s.heightCm} onChange={(e) => set("heightCm", e.target.value)} />
         </Field>
       </div>
-      <Field label="רמת ניסיון">
+      <Field label="רמת ניסיון" group>
         <div className="segmented">
           {(Object.keys(EXPERIENCE_LABEL) as Experience[]).map((exp) => (
             <button type="button" key={exp} className={s.experience === exp ? "active" : ""} aria-pressed={s.experience === exp} onClick={() => set("experience", exp)}>

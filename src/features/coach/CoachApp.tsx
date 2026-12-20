@@ -53,7 +53,7 @@ export function CoachApp({ api }: { api: AccountApi }) {
             <h1>המתאמנים שלי</h1>
           </header>
           {error && <p className="error-bar" role="alert">{error}</p>}
-          {list === null && !error && <p className="loading">טוען…</p>}
+          {list === null && !error && <p className="loading" role="status">טוען…</p>}
           {list?.length === 0 && (
             <section className="card stack">
               <h2>עוד אין מתאמנים</h2>

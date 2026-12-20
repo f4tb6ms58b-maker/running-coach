@@ -50,17 +50,17 @@ export function AuthScreen({ auth }: { auth: AuthApi }) {
         <p>מתאמנים בוחרים מאמן מהרשימה, והמאמן רואה את כל המתאמנים שלו, עוקב ומעדכן את התוכניות שלהם.</p>
       </header>
       <form className="card stack auth-form" onSubmit={submit} noValidate>
-        <div className="segmented" role="tablist" aria-label="כניסה או הרשמה">
-          <button type="button" role="tab" aria-selected={mode === "signIn"} className={mode === "signIn" ? "active" : ""} onClick={() => switchTo("signIn")}>יש לי חשבון</button>
-          <button type="button" role="tab" aria-selected={mode === "signUp"} className={mode === "signUp" ? "active" : ""} onClick={() => switchTo("signUp")}>הרשמה</button>
+        <div className="segmented" role="group" aria-label="כניסה או הרשמה">
+          <button type="button" aria-pressed={mode === "signIn"} className={mode === "signIn" ? "active" : ""} onClick={() => switchTo("signIn")}>יש לי חשבון</button>
+          <button type="button" aria-pressed={mode === "signUp"} className={mode === "signUp" ? "active" : ""} onClick={() => switchTo("signUp")}>הרשמה</button>
         </div>
 
         {mode === "signUp" && (
           <>
-            <Field label="אני…">
-              <div className="segmented role-pick" role="radiogroup" aria-label="סוג חשבון">
-                <button type="button" role="radio" aria-checked={role === "athlete"} className={role === "athlete" ? "active" : ""} onClick={() => setRole("athlete")}>🏃 מתאמן</button>
-                <button type="button" role="radio" aria-checked={role === "coach"} className={role === "coach" ? "active" : ""} onClick={() => setRole("coach")}>📋 מאמן</button>
+            <Field label="אני…" group>
+              <div className="segmented role-pick">
+                <button type="button" aria-pressed={role === "athlete"} className={role === "athlete" ? "active" : ""} onClick={() => setRole("athlete")}>🏃 מתאמן</button>
+                <button type="button" aria-pressed={role === "coach"} className={role === "coach" ? "active" : ""} onClick={() => setRole("coach")}>📋 מאמן</button>
               </div>
             </Field>
             <Field label="שם להצגה" hint={role === "coach" ? "כך המתאמנים יראו אותך ברשימת המאמנים" : "כך המאמן יראה אותך"}>

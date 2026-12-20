@@ -98,7 +98,7 @@ export function PerformanceChart({ series, today }: { series: LoadDay[]; today: 
         </svg>
       )}
       {h && hover !== null && (
-        <div className="tooltip" style={{ left: Math.min(Math.max(x(hover), 80), width - 80) }}>
+        <div className="tooltip" style={{ left: Math.min(Math.max(x(hover), 100), width - 100) }}>
           <strong>{formatDate(h.date)}{h.projected && " (תחזית)"}</strong>
           <span>כושר {Math.round(h.fitness)} · עייפות {Math.round(h.fatigue)}</span>
           <span>רעננות <bdi dir="ltr">{Math.round(h.form)}</bdi> · עומס {Math.round(h.tss)}</span>

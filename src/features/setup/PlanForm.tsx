@@ -46,8 +46,8 @@ export function PlanForm({ settings, currentWeeklyKm, vdot, onSubmit, onCancel }
 
   return (
     <form className="card stack setup-form" onSubmit={submit} noValidate>
-      <h2>מטרה</h2>
-      <div className="segmented">
+      <h2 id="plan-goal-h">מטרה</h2>
+      <div className="segmented" role="group" aria-labelledby="plan-goal-h">
         {GOAL_OPTIONS.map((g) => (
           <button type="button" key={g.km} className={!s.goalCustom && s.goalDistanceKm === g.km ? "active" : ""} aria-pressed={!s.goalCustom && s.goalDistanceKm === g.km} onClick={() => setS((p) => ({ ...p, goalCustom: false, goalDistanceKm: g.km }))}>
             {g.label}
@@ -114,8 +114,8 @@ export function PlanForm({ settings, currentWeeklyKm, vdot, onSubmit, onCancel }
         כשהכושר עולה או שהמטרה משתנה, מעדכנים כאן את הטווח: השבועות שכבר עברו נשארים כמו שהם.
       </p>
 
-      <h2>אימונים בשבוע</h2>
-      <div className="segmented">
+      <h2 id="plan-count-h">אימונים בשבוע</h2>
+      <div className="segmented" role="group" aria-labelledby="plan-count-h">
         {RUN_COUNTS.map((n) => (
           <button type="button" key={n} className={s.weeklyTypes.length === n ? "active" : ""} aria-pressed={s.weeklyTypes.length === n} onClick={() => set("weeklyTypes", defaultWeeklyTypes(n))}>
             {n}
@@ -126,7 +126,7 @@ export function PlanForm({ settings, currentWeeklyKm, vdot, onSubmit, onCancel }
         {s.weeklyTypes.map((type, i) => (
           <li key={i}>
             <span>אימון {i + 1}</span>
-            <select id={`plan-type-${i}`} value={type} onChange={(e) => setRunType(i, e.target.value as RunType)}>
+            <select id={`plan-type-${i}`} aria-label={`אימון ${i + 1}`} value={type} onChange={(e) => setRunType(i, e.target.value as RunType)}>
               {RUN_TYPES.map((t) => <option key={t} value={t}>{RUN_TYPE_LABEL[t]}</option>)}
             </select>
           </li>

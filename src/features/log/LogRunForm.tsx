@@ -62,7 +62,7 @@ export function LogRunForm({ planned, date: initialDate, paces, onSave }: Props)
           <input id="log-duration" inputMode="numeric" dir="ltr" placeholder="mm:ss" value={duration} onChange={(e) => setDuration(e.target.value)} />
         </Field>
       </div>
-      <Field label="איך הרגיש?">
+      <Field label="איך הרגיש?" group hint={feel ? FEEL_LABEL[feel] : undefined}>
         <div className="segmented feel">
           {FEELS.map((f) => (
             <button type="button" key={f} className={feel === f ? "active" : ""} onClick={() => setFeel(feel === f ? undefined : f)} aria-label={FEEL_LABEL[f]} aria-pressed={feel === f}>
