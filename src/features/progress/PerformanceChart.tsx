@@ -6,6 +6,8 @@ import { useWidth } from "../../ui/useWidth";
 
 const H = 240;
 const PAD = { t: 18, r: 10, b: 26, l: 34 };
+/** Past this many days the lines take one point a week: daily fatigue rises and falls with every run. */
+const WEEKLY_FROM_DAYS = 42;
 
 const SERIES = [
   { key: "fitness", label: "כושר", cls: "s-fitness" },
@@ -30,8 +32,14 @@ export function PerformanceChart({ series, today }: { series: LoadDay[]; today: 
 
   const split = series.findIndex((d) => d.projected);
   const lastActual = split === -1 ? n - 1 : Math.max(0, split - 1);
+  const step = n > WEEKLY_FROM_DAYS ? 7 : 1;
+  const points = (from: number, to: number) => {
+    const out: number[] = [];
+    for (let i = from; i <= to; i++) if (i === from || i === to || i % step === 0) out.push(i);
+    return out;
+  };
   const line = (key: "fitness" | "fatigue" | "form", from: number, to: number) =>
-    series.slice(from, to + 1).map((d, j) => `${j ? "L" : "M"}${x(from + j).toFixed(1)},${y(d[key]).toFixed(1)}`).join("");
+    points(from, to).map((i, j) => `${j ? "L" : "M"}${x(i).toFixed(1)},${y(series[i][key]).toFixed(1)}`).join("");
   const formArea = `${line("form", 0, n - 1)}L${x(n - 1)},${y(0)}L${x(0)},${y(0)}Z`;
 
   const monthTicks = series
@@ -43,8 +51,10 @@ export function PerformanceChart({ series, today }: { series: LoadDay[]; today: 
 
   const onMove = (e: React.PointerEvent<SVGSVGElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
-    const i = Math.round(((e.clientX - rect.left - PAD.l) / plotW) * (n - 1));
-    setHover(Math.max(0, Math.min(n - 1, i)));
+    const i = Math.max(0, Math.min(n - 1, Math.round(((e.clientX - rect.left - PAD.l) / plotW) * (n - 1))));
+    // snap to a drawn point, so the dots sit on the lines
+    const snapped = step === 1 || i === n - 1 || i === lastActual ? i : Math.round(i / step) * step;
+    setHover(Math.min(n - 1, snapped));
   };
 
   const h = hover !== null ? series[hover] : null;

@@ -15,6 +15,7 @@ interface Props {
 /** First run: a few details about you, then the goal and the plan. */
 export function Setup({ athlete, athleteId, onSaveProfile, onBuild }: Props) {
   const [editing, setEditing] = useState(false);
+  const thenTop = (p: Promise<void>) => p.then(() => scrollTo(0, 0));
 
   if (!athlete) {
     return (
@@ -24,7 +25,7 @@ export function Setup({ athlete, athleteId, onSaveProfile, onBuild }: Props) {
           <h1>נעים להכיר!</h1>
           <p>כמה פרטים כלליים עליך, ואחר כך בוחרים מטרה ובונים תוכנית.</p>
         </header>
-        <AthleteForm athleteId={athleteId} submitLabel="המשך" onSubmit={onSaveProfile} />
+        <AthleteForm athleteId={athleteId} submitLabel="המשך" onSubmit={(a) => thenTop(onSaveProfile(a))} />
       </div>
     );
   }
@@ -44,7 +45,7 @@ export function Setup({ athlete, athleteId, onSaveProfile, onBuild }: Props) {
             <AthleteFacts athlete={athlete} onEdit={() => setEditing(true)} />
           )}
         </div>
-        <div className="col"><PlanForm currentWeeklyKm={athlete.currentWeeklyKm} vdot={baselineFitness(athlete).vdot} onSubmit={(s) => onBuild(athlete, s)} /></div>
+        <div className="col"><PlanForm currentWeeklyKm={athlete.currentWeeklyKm} vdot={baselineFitness(athlete).vdot} onSubmit={(s) => thenTop(onBuild(athlete, s))} /></div>
       </div>
     </div>
   );

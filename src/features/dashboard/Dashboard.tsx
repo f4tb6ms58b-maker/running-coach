@@ -2,7 +2,6 @@ import type { CoachModel } from "../../domain/coachModel";
 import { daysBetween } from "../../domain/dates";
 import type { Athlete, CompletedRun, TrainingPlan } from "../../domain/types";
 import type { SheetTarget } from "../workout/WorkoutSheet";
-import { FitnessCard } from "../fitness/FitnessCard";
 import { ActivityCard } from "../share/ActivityCard";
 import type { ActivityLog } from "../../storage/types";
 import { FormCard } from "./FormCard";
@@ -38,7 +37,6 @@ export function Dashboard({ athlete, plan, completed, model, open, showProgress,
           {activity && <ActivityCard log={activity} athleteId={plan.athleteId} />}
           <FormCard model={model} onMore={showProgress} />
           <RaceCard plan={plan} model={model} />
-          <FitnessCard fitness={model.fitness} predictions={model.predictions} goalDistanceKm={plan.settings.goalDistanceKm} />
         </div>
       </div>
     </div>

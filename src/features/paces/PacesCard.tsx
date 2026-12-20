@@ -30,16 +30,13 @@ export function PacesCard({ paces, settings }: Props) {
 
   return (
     <section className="card stack">
-      <div className="row-between">
-        <h2>קצבים מומלצים <InfoTip term="paces" /></h2>
-        <span className="muted">דק'/ק"מ</span>
-      </div>
+      <h2>קצבים מומלצים <InfoTip term="paces" /> <small className="muted">דק'/ק"מ</small></h2>
       <ul className="paces">
         {ZONES.map(({ zone, label, use, cls }) => (
           <li key={zone} className={cls}>
             <span>
               {label}
-              <small className="muted"> · {zone === "race" ? goalLabel(settings.goalDistanceKm) : use}</small>
+              <small className="muted">{zone === "race" ? goalLabel(settings.goalDistanceKm) : use}</small>
             </span>
             <strong><PaceRangeText range={paces.zones[zone]} /></strong>
           </li>

@@ -1,12 +1,9 @@
 import type { ReactNode } from "react";
 import type { CoachModel } from "../../domain/coachModel";
-import { InfoTip } from "../../ui/InfoTip";
 import { addDays, daysBetween } from "../../domain/dates";
-import { formZone } from "../../domain/performance";
 import { weekStart } from "../../domain/schedule";
 import type { CompletedRun, TrainingPlan } from "../../domain/types";
 import { summarizeWeek } from "../../domain/weekSummary";
-import { FORM_ZONE } from "../../ui/labels";
 import { StatTile } from "../../ui/StatTile";
 import { FitnessCard } from "../fitness/FitnessCard";
 import { PacesCard } from "../paces/PacesCard";
@@ -34,22 +31,23 @@ export function ProgressView({ plan, completed, model, open, importCard }: Props
     return { start, plannedKm: s.plannedKm, doneKm: s.doneKm, isCurrent: start === current };
   });
   const totalKm = Math.round(completed.reduce((t, r) => t + r.distanceKm, 0) * 10) / 10;
-  const load = model.load;
+  const lastFour = weeks.filter((w) => w.start <= current).slice(-4);
+  const avgKm = lastFour.length ? Math.round((lastFour.reduce((t, w) => t + w.doneKm, 0) / lastFour.length) * 10) / 10 : 0;
+  const longest = completed.reduce((m, r) => Math.max(m, r.distanceKm), 0);
 
   return (
     <div className="screen">
       <header className="screen-head"><h1>התקדמות</h1></header>
-      <div className="stats stats-4">
-        <StatTile label={<>כושר <InfoTip term="fitness" /></>} value={Math.round(load?.fitness ?? 0)} />
-        <StatTile label={<>עייפות <InfoTip term="fatigue" /></>} value={Math.round(load?.fatigue ?? 0)} />
-        <StatTile label={<>רעננות <InfoTip term="form" /></>} value={<bdi dir="ltr">{Math.round(load?.form ?? 0)}</bdi>} sub={load && FORM_ZONE[formZone(load.form)].title} />
+      <div className="stats">
         <StatTile label='סה"כ תועד' value={`${totalKm} ק"מ`} sub={`${completed.length} ריצות`} />
+        <StatTile label="ממוצע שבועי" value={`${avgKm} ק"מ`} sub={`${lastFour.length} שבועות אחרונים`} />
+        <StatTile label="הריצה הארוכה" value={longest ? `${longest} ק"מ` : "—"} />
       </div>
       <section className="card">
         <h2>כושר, עייפות ורעננות</h2>
         <p className="muted small">
           כושר הוא ממוצע העומס של 6 השבועות האחרונים, עייפות של השבוע האחרון. רעננות = כושר פחות עייפות:
-          שלילית בתקופת בנייה, וחיובית לקראת היעד בזכות הורדת העומס.
+          שלילית בתקופת בנייה, וחיובית לקראת היעד בזכות הורדת העומס. בתוכנית ארוכה הקווים מראים נקודה אחת לשבוע; נגיעה בגרף מראה את הערכים בכל נקודה.
         </p>
         <PerformanceChart series={model.series} today={model.today} />
       </section>

@@ -17,7 +17,7 @@ export function RaceCard({ plan, model }: { plan: TrainingPlan; model: CoachMode
   return (
     <section className="card stack race-card">
       <div className="row-between">
-        <h2>{raceName ? `🏁 ${raceName}` : goalLabel(goalDistanceKm)}</h2>
+        <h2>{raceName ? `🏁 ${raceName}` : `המטרה: ${goalLabel(goalDistanceKm)}`}</h2>
         <span className="muted">{formatLongDate(raceDate ?? model.endDate)}</span>
       </div>
       {countdown && (
