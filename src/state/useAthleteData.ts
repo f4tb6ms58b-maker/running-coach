@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { buildCoachModel } from "../domain/coachModel";
-import { generatePlan, rebuildPlan } from "../domain/planGenerator";
+import { generatePlan, rebuildPlan, upgradePlan } from "../domain/planGenerator";
 import { type RunChanges, addRun, removeRun, updateRun } from "../domain/planEdits";
 import type { Athlete, CompletedRun, PlanSettings, PlannedRun } from "../domain/types";
 import { normalizePlan } from "../domain/qualitySessions";
@@ -31,6 +31,21 @@ export function useAthleteData(store: AthleteStore) {
       ),
     [store],
   );
+
+  // A plan built under older rules is rebuilt once under the current ones (from today on). One
+  // try per store and plan: a read-only page, or a failed save, is left as it is.
+  const tried = useRef<{ store: AthleteStore; plan: unknown } | null>(null);
+  useEffect(() => {
+    if (!data?.athlete || !data.plan) return;
+    if (tried.current?.store === store && tried.current.plan === data.plan) return;
+    tried.current = { store, plan: data.plan };
+    const upgraded = upgradePlan(data.athlete, data.plan, data.completed, today, `${newId()}-`);
+    if (!upgraded) return;
+    void store.savePlan(upgraded).then(
+      () => void store.activity?.add(prefs.get("who") || "מישהו", "עדכן את התוכנית לכללי האימון החדשים").catch(() => undefined),
+      () => undefined,
+    );
+  }, [data, store, today]);
 
   const model = useMemo(
     () => (data?.athlete && data.plan ? buildCoachModel(data.athlete, data.plan, data.completed, today) : null),

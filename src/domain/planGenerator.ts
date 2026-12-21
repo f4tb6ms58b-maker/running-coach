@@ -7,6 +7,12 @@ import {
 } from "./weeklyVolume";
 import { longWorkCapKm, sessionWorkCapKm } from "./workouts";
 
+/**
+ * Bumped whenever the plan-building rules change in a way that should reach existing plans.
+ * 2: research-based jump, long-run, hard-work, taper and phase rules.
+ */
+export const PLAN_RULES_VERSION = 2;
+
 export const RUN_WEIGHTS: Record<RunType, number> = {
   recovery: 1,
   quality: 1.15,
@@ -164,7 +170,31 @@ export function generatePlan(athlete: Athlete, settings: PlanSettings, idPrefix 
     runs.push(race);
   }
 
-  return { athleteId: athlete.id, settings, runs };
+  return { athleteId: athlete.id, settings: { ...settings, rulesVersion: PLAN_RULES_VERSION }, runs };
+}
+
+/** Ids the generator makes ("w3-r2", "race", with or without a build prefix); anything else was added by hand. */
+const GENERATED_ID = /(^|-)(w\d+-r\d+|race)$/;
+
+/**
+ * An existing plan rebuilt under the current rules, or null when it already follows them (or
+ * has nothing left to change). What already happened stays; from today on the plan is built
+ * again from its own settings. Workouts added by hand, and ones already logged, are kept
+ * (a logged one replaces the generated workout on its day); edits to generated workouts ahead
+ * are replaced.
+ */
+export function upgradePlan(athlete: Athlete, plan: TrainingPlan, completed: { plannedRunId?: string }[], today: string, idPrefix = ""): TrainingPlan | null {
+  if ((plan.settings.rulesVersion ?? 1) >= PLAN_RULES_VERSION) return null;
+  const stamped = { ...plan, settings: { ...plan.settings, rulesVersion: PLAN_RULES_VERSION } };
+  if (!plan.runs.some((r) => r.date >= today)) return stamped; // finished: nothing ahead to rebuild
+  const rebuilt = rebuildPlan(plan, generatePlan(athlete, plan.settings, idPrefix), today);
+  const logged = new Set(completed.map((c) => c.plannedRunId));
+  const keep = plan.runs.filter((r) => r.date >= today && (!GENERATED_ID.test(r.id) || logged.has(r.id)));
+  const takenDays = new Set(keep.filter((r) => logged.has(r.id)).map((r) => r.date));
+  const runs = [...rebuilt.runs.filter((r) => !(r.date >= today && takenDays.has(r.date))), ...keep]
+    .filter((r, i, all) => all.findIndex((x) => x.id === r.id) === i)
+    .sort((a, b) => a.date.localeCompare(b.date));
+  return { ...rebuilt, runs };
 }
 
 function round1(n: number): number {

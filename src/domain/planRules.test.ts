@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { groupByWeek } from "./planWeeks";
-import { fitHardBudget, generatePlan, longRunTimeCapKm } from "./planGenerator";
+import { PLAN_RULES_VERSION, fitHardBudget, generatePlan, longRunTimeCapKm, upgradePlan } from "./planGenerator";
 import { weekPhases } from "./qualitySessions";
 import { recommendedPaces } from "./trainingPaces";
 import type { Athlete, Experience, PlanSettings } from "./types";
@@ -98,5 +98,38 @@ describe("phases: general first, specific last", () => {
   it("beginners get at least four base weeks before intervals", () => {
     expect(weekPhases(12, 10, "beginner").slice(0, 4)).toEqual(["base", "base", "base", "base"]);
     expect(weekPhases(12, 10).filter((x) => x === "base").length).toBeLessThan(4);
+  });
+});
+
+describe("upgrading existing plans", () => {
+  const athlete: Athlete = { id: "a", name: "x", experience: "intermediate", currentWeeklyKm: 30 };
+  const settings: PlanSettings = { goalDistanceKm: 21.1, weeks: 12, startDate: "2027-01-03", weeklyKmMin: 30, weeklyKmMax: 35, weeklyTypes: ["recovery", "quality", "recovery", "long"] };
+  const old = (() => {
+    const p = generatePlan(athlete, settings, "o-");
+    const { rulesVersion: _v, ...rest } = p.settings;
+    return { ...p, settings: rest };
+  })();
+  const today = "2027-02-10";
+
+  it("rebuilds from today on, stamps the version, and leaves the past as it was", () => {
+    const up = upgradePlan(athlete, old, [], today, "n-")!;
+    expect(up.settings.rulesVersion).toBe(PLAN_RULES_VERSION);
+    expect(up.runs.filter((r) => r.date < today)).toEqual(old.runs.filter((r) => r.date < today));
+    expect(up.runs.filter((r) => r.date >= today).every((r) => r.id.startsWith("n-"))).toBe(true);
+    expect(up.runs.filter((r) => r.date >= today).length).toBe(old.runs.filter((r) => r.date >= today).length);
+  });
+  it("does nothing to a plan already on the current rules, and stamps a finished one only", () => {
+    expect(upgradePlan(athlete, upgradePlan(athlete, old, [], today)!, [], today)).toBeNull();
+    const done = upgradePlan(athlete, old, [], "2028-01-01")!;
+    expect(done.runs).toEqual(old.runs);
+    expect(done.settings.rulesVersion).toBe(PLAN_RULES_VERSION);
+  });
+  it("keeps workouts added by hand and ones already logged, without doubling the day", () => {
+    const ahead = old.runs.find((r) => r.date >= "2027-02-15")!;
+    const extra = { id: "hand1", date: "2027-02-20", type: "recovery" as const, distanceKm: 4 };
+    const up = upgradePlan(athlete, { ...old, runs: [...old.runs, extra] }, [{ plannedRunId: ahead.id }], today, "n-")!;
+    expect(up.runs.find((r) => r.id === "hand1")).toEqual(extra);
+    expect(up.runs.find((r) => r.id === ahead.id)).toEqual(ahead);
+    expect(up.runs.filter((r) => r.date === ahead.date)).toHaveLength(1);
   });
 });

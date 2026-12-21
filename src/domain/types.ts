@@ -52,6 +52,8 @@ export interface PlanSettings {
   startDate: string;
   /** One entry per run in the week; the length is the number of runs per week. */
   weeklyTypes: RunType[];
+  /** Which version of the plan-building rules made this plan (see PLAN_RULES_VERSION); none means the first. */
+  rulesVersion?: number;
 }
 
 export interface PlannedRun {
