@@ -70,6 +70,8 @@ export interface PlannedRun {
   time?: string;
   /** Optional free-text note for this workout. */
   note?: string;
+  /** Most km of hard running in this session, set by the plan from that week's volume; older plans have none. */
+  maxWorkKm?: number;
 }
 
 export interface TrainingPlan {

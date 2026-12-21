@@ -1,7 +1,11 @@
 import { addDays, daysBetween } from "./dates";
 import { chooseLongStyles, chooseSessions } from "./qualitySessions";
+import { recommendedPaces } from "./trainingPaces";
 import type { Athlete, PlanSettings, PlannedRun, RunType, TrainingPlan } from "./types";
-import { type WeekVolume, legacyVolumes, longRunCapKm, rangeVolumes } from "./weeklyVolume";
+import {
+  SINGLE_RUN_SPIKE, type WeekVolume, legacyVolumes, longRunCapKm, longRunMaxMin, longRunShare, rangeVolumes, recoveryEvery,
+} from "./weeklyVolume";
+import { longWorkCapKm, sessionWorkCapKm } from "./workouts";
 
 export const RUN_WEIGHTS: Record<RunType, number> = {
   recovery: 1,
@@ -23,22 +27,26 @@ export function splitVolume(weeklyKm: number, types: RunType[]): number[] {
 /**
  * Weights that move with the build: the long run grows from 1.5 to 2.1 times a recovery run,
  * a quality session from 1.0 to 1.3, so both get gradually longer even when weekly km barely
- * changes. The taper shortens the long run again.
+ * changes. The taper shortens the long run again, and a lighter week cuts the long run back
+ * more than the rest (by about a third rather than a fifth).
  */
 export function weekWeights(progress: number, kind: WeekVolume["kind"]): Record<RunType, number> {
   if (kind === "taper") return { recovery: 1, quality: 1, long: 1.5 };
+  if (kind === "recovery") return { recovery: 1, quality: 1 + 0.3 * progress, long: 1.5 };
   return { recovery: 1, quality: 1 + 0.3 * progress, long: 1.5 + 0.6 * progress };
 }
 
 /**
- * One week's km per run. The long run is capped by the goal (e.g. 22 km for a half marathon);
- * what is over the cap goes to the recovery runs.
+ * One week's km per run. The long run is capped by the goal (e.g. 22 km for a half marathon),
+ * by its share of the week (longRunShare) and by `longCapKm` (time and the 30-day jump, set by
+ * the plan); what is over the cap goes to the recovery runs, none of which becomes longer than
+ * the long run itself (whatever would is dropped, so a capped week is a little lighter).
  */
-export function weekDistances(week: WeekVolume, types: RunType[], goalKm: number): number[] {
+export function weekDistances(week: WeekVolume, types: RunType[], goalKm: number, longCapKm = Infinity): number[] {
   const w = weekWeights(week.progress, week.kind);
   const total = types.reduce((sum, t) => sum + w[t], 0);
   const km = types.map((t) => (week.km * w[t]) / total);
-  const cap = longRunCapKm(goalKm);
+  const cap = Math.min(longRunCapKm(goalKm), longCapKm, types.length > 1 ? week.km * longRunShare(types.length) : Infinity);
   let extra = 0;
   types.forEach((t, i) => {
     if (t === "long" && km[i] > cap) {
@@ -49,19 +57,57 @@ export function weekDistances(week: WeekVolume, types: RunType[], goalKm: number
   const takers = types.map((t, i) => (t === "recovery" ? i : -1)).filter((i) => i >= 0);
   const spread = takers.length ? takers : types.map((t, i) => (t === "quality" ? i : -1)).filter((i) => i >= 0);
   for (const i of spread) km[i] += extra / spread.length;
+  const long = types.indexOf("long");
+  if (long >= 0) types.forEach((t, i) => { if (t !== "long") km[i] = Math.min(km[i], km[long]); });
   return km.map(round1);
 }
 
 /** Whole or part weeks from the start date up to race day; the last of them is the taper before the race. */
+/**
+ * Most of the week stays easy: at most this share of its km is run at marathon pace or
+ * faster. Recreational runners did best on a pyramidal mix with about 75–80% easy
+ * (Rosenblat 2025; Muñoz 2014), and Daniels caps marathon pace at 20% of the week.
+ */
+export const HARD_SHARE = 0.2;
+
+/** Below this, a hard part is not worth running as one; the long run goes back to easy instead. */
+const MIN_HARD_KM = 2;
+
+/**
+ * Shrink the week's hard-work caps together so they fit HARD_SHARE of the km actually planned
+ * (strides are left alone). When the share would leave a part under MIN_HARD_KM, the long run
+ * becomes easy and the quality session keeps the budget.
+ */
+export function fitHardBudget(runs: PlannedRun[]): void {
+  const budget = Math.max(3, runs.reduce((s, r) => s + r.distanceKm, 0) * HARD_SHARE);
+  const hard = runs.filter((r) => r.maxWorkKm !== undefined && r.session !== "strides");
+  const sum = hard.reduce((s, r) => s + r.maxWorkKm!, 0);
+  if (sum <= budget) return;
+  const long = hard.find((r) => r.type === "long");
+  if (long && hard.length > 1 && hard.some((r) => (r.maxWorkKm! * budget) / sum < MIN_HARD_KM)) {
+    delete long.longStyle;
+    delete long.maxWorkKm;
+    return fitHardBudget(runs);
+  }
+  for (const r of hard) r.maxWorkKm = round1(Math.max(1.2, (r.maxWorkKm! * budget) / sum));
+}
+
 export function weeksUntil(startDate: string, raceDate: string): number {
   return Math.max(1, Math.ceil(daysBetween(startDate, raceDate) / 7));
 }
 
 /** The weekly volumes of a plan: the weekly range when set, else the older single-number build. */
 export function planVolumes(athlete: Athlete, settings: PlanSettings): WeekVolume[] {
-  const { weeklyKmMin: lo, weeklyKmMax: hi, weeks } = settings;
-  if (lo !== undefined && hi !== undefined) return rangeVolumes(lo, hi, weeks);
-  return legacyVolumes(athlete.currentWeeklyKm, athlete.experience, settings.goalDistanceKm, weeks);
+  const { weeklyKmMin: lo, weeklyKmMax: hi, weeks, goalDistanceKm } = settings;
+  const every = recoveryEvery(athlete);
+  if (lo !== undefined && hi !== undefined) return rangeVolumes(lo, hi, weeks, goalDistanceKm, every);
+  return legacyVolumes(athlete.currentWeeklyKm, athlete.experience, goalDistanceKm, weeks, every);
+}
+
+/** The long run's time cap in km, at the middle of this runner's long-run pace. */
+export function longRunTimeCapKm(athlete: Athlete, goalDistanceKm: number): number {
+  const long = recommendedPaces(athlete).zones.long;
+  return (longRunMaxMin(goalDistanceKm) * 60) / ((long.fastSecPerKm + long.slowSecPerKm) / 2);
 }
 
 /**
@@ -75,10 +121,18 @@ export function generatePlan(athlete: Athlete, settings: PlanSettings, idPrefix 
   const sessions = chooseSessions(weeklyTypes, volumes.length, goalDistanceKm, athlete.experience);
   const longStyles = chooseLongStyles(volumes.length, goalDistanceKm, athlete.experience, volumes.map((v) => v.kind === "recovery"));
   const lastWeek = volumes.length - 1;
+  const timeCap = longRunTimeCapKm(athlete, goalDistanceKm);
+  /** The longest run of each week so far, for the 30-day jump rule. */
+  const longest: number[] = [];
 
   let runs: PlannedRun[] = volumes.flatMap((week, w) => {
-    const distances = weekDistances(week, weeklyTypes, goalDistanceKm);
-    return weeklyTypes.flatMap((type, i): PlannedRun[] => {
+    const recent = longest.slice(Math.max(0, w - 4));
+    const spikeCap = recent.length ? Math.max(...recent) * SINGLE_RUN_SPIKE : Infinity;
+    const distances = weekDistances(week, weeklyTypes, goalDistanceKm, Math.min(timeCap, spikeCap));
+    longest.push(Math.max(...distances));
+    /** The km actually placed this week (the long-run caps can leave it under the plan's volume). */
+    const placedKm = distances.reduce((a, b) => a + b, 0);
+    const weekRuns = weeklyTypes.flatMap((type, i): PlannedRun[] => {
       // Race week: the race replaces the long run.
       if (raceDate && w === lastWeek && type === "long") return [];
       const run: PlannedRun = {
@@ -88,10 +142,18 @@ export function generatePlan(athlete: Athlete, settings: PlanSettings, idPrefix 
         distanceKm: distances[i],
       };
       const session = sessions[w][i];
-      if (session) run.session = session;
-      if (type === "long" && longStyles[w] !== "easy") run.longStyle = longStyles[w];
+      if (session) {
+        run.session = session;
+        run.maxWorkKm = sessionWorkCapKm(session, placedKm, goalDistanceKm);
+      }
+      if (type === "long" && longStyles[w] !== "easy") {
+        run.longStyle = longStyles[w];
+        run.maxWorkKm = longWorkCapKm(placedKm);
+      }
       return [run];
     });
+    fitHardBudget(weekRuns);
+    return weekRuns;
   });
 
   if (raceDate) {

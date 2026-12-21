@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { dayOffsets, generatePlan, splitVolume } from "./planGenerator";
 import type { Athlete, PlanSettings } from "./types";
-import { isRecoveryWeek, weeklyCapKm, weeklyVolumes } from "./weeklyVolume";
+import { isRecoveryWeek, recoveryEvery, taperFactors, weeklyCapKm, weeklyVolumes } from "./weeklyVolume";
 import { defaultWeeklyTypes } from "./weeklyTypes";
 import { groupByWeek } from "./planWeeks";
 import { addDays, daysBetween } from "./dates";
@@ -53,19 +53,37 @@ describe("weeklyVolumes", () => {
     expect(v[7]).toBeCloseTo(v[6] * 1.1 * 0.7);
   });
 
-  it("ends plans of 6+ weeks with an 80% then 60% taper", () => {
+  it("ends a 10-week marathon plan with a two-week taper, each week lighter", () => {
     const v = weeklyVolumes(20, "intermediate", 42.2, 10);
     // week 8 (index 7) is a recovery week, so the build stops after week 7
     const built = v[6] * 1.1;
     expect(v[7]).toBeCloseTo(built * 0.7);
-    expect(v[8]).toBeCloseTo(built * 0.8);
-    expect(v[9]).toBeCloseTo(built * 0.6);
+    expect(v[8]).toBeCloseTo(built * 0.75);
+    expect(v[9]).toBeCloseTo(built * 0.55);
     expect(Math.max(...v)).toBeCloseTo(v[6]);
   });
 
-  it("does not taper short plans", () => {
-    const v = weeklyVolumes(20, "intermediate", 42.2, 5);
-    expect(v[4]).toBeGreaterThan(v[2]);
+  it("matches the taper to the goal and the plan's length", () => {
+    expect(taperFactors(3, 42.2)).toEqual([]);
+    expect(taperFactors(5, 42.2)).toEqual([0.6]);
+    expect(taperFactors(12, 10)).toEqual([0.6]);
+    expect(taperFactors(12, 21.1)).toEqual([0.75, 0.55]);
+    expect(taperFactors(18, 42.2)).toEqual([0.8, 0.65, 0.5]);
+    for (const f of [taperFactors(12, 10), taperFactors(12, 21.1), taperFactors(18, 42.2)]) {
+      const mean = f.reduce((a, b) => a + b, 0) / f.length;
+      expect(1 - mean).toBeGreaterThanOrEqual(0.3); // volume drops 30–45% on average
+      expect(1 - mean).toBeLessThanOrEqual(0.45);
+      for (let i = 1; i < f.length; i++) expect(f[i]).toBeLessThan(f[i - 1]);
+    }
+  });
+
+  it("gives beginners and runners of 50+ a lighter week every third week", () => {
+    expect(recoveryEvery({ experience: "intermediate" })).toBe(4);
+    expect(recoveryEvery({ experience: "beginner" })).toBe(3);
+    expect(recoveryEvery({ experience: "advanced", age: 55 })).toBe(3);
+    const v = weeklyVolumes(20, "beginner", 21.1, 9, 3);
+    expect(v[2]).toBeLessThan(v[1]);
+    expect(v[5]).toBeLessThan(v[4]);
   });
 
   it("uses a minimum starting volume for brand-new runners", () => {

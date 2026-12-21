@@ -17,7 +17,7 @@ const settings: PlanSettings = {
 };
 
 describe("weekly range", () => {
-  const v = rangeVolumes(30, 35, 12);
+  const v = rangeVolumes(30, 35, 12, 21.1);
   it("builds from the bottom of the range to the top", () => {
     const builds = v.filter((w) => w.kind === "build").map((w) => w.km);
     expect(builds[0]).toBe(30);
@@ -52,7 +52,8 @@ describe("long and quality runs grow gradually", () => {
   it("caps the long run by the goal", () => {
     const big = weekDistances({ km: 80, kind: "build", progress: 1 }, ["recovery", "long"], 10);
     expect(big[1]).toBe(longRunCapKm(10));
-    expect(big[0] + big[1]).toBeCloseTo(80, 0);
+    // the rest goes to the other run, but never past the long run itself
+    expect(big[0]).toBe(big[1]);
   });
   it("weekly km stay within the range on build weeks", () => {
     const week1 = plan.runs.filter((r) => r.date < "2027-01-10").reduce((s, r) => s + r.distanceKm, 0);

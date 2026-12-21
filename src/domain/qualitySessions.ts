@@ -1,4 +1,5 @@
 import type { Experience, LongStyle, PlannedRun, QualitySession, RunType, TrainingPlan } from "./types";
+import { taperFactors } from "./weeklyVolume";
 
 export type PaceZone = "recovery" | "easy" | "long" | "marathon" | "threshold" | "interval" | "repetition" | "race";
 
@@ -52,13 +53,19 @@ export function runTitle(run: Pick<PlannedRun, "type" | "session" | "longStyle" 
 export type Phase = "base" | "build" | "peak" | "taper";
 
 /**
- * Phase of each week: base (first ~30%), build, peak (~70% on), taper (last week, or the
- * last two before a half or full marathon on a long plan).
+ * Phase of each week, general to specific (Daniels; Canova's "funnel"):
+ * - base: about a fifth of a long plan (12+ weeks), up to 3 weeks of a short one; beginners
+ *   get at least 4 weeks of it on plans of 10+ weeks, before any structured intervals;
+ * - peak (race-specific): the ~30% of weeks before the taper, 2–6 weeks;
+ * - taper: matches the volume taper (taperFactors), 1–3 weeks by goal and plan length;
+ * - build: what is left between base and peak. Short plans lose build weeks first.
  */
-export function weekPhases(weeks: number, goalKm: number): Phase[] {
-  const taper = weeks >= 10 && goalKm >= 21 ? 2 : weeks >= 4 ? 1 : 0;
-  const base = weeks >= 4 ? Math.max(1, Math.round(weeks * 0.3)) : 0;
-  const peakFrom = Math.max(base, Math.round(weeks * 0.7));
+export function weekPhases(weeks: number, goalKm: number, experience: Experience = "intermediate"): Phase[] {
+  const taper = taperFactors(weeks, goalKm).length;
+  let base = weeks < 4 ? 0 : weeks < 12 ? Math.min(3, Math.max(1, Math.round(weeks * 0.3))) : Math.round(weeks * 0.22);
+  if (experience === "beginner" && weeks >= 10) base = Math.max(base, 4);
+  const specific = weeks < 4 ? 1 : Math.max(2, Math.min(6, Math.round(weeks * 0.3)));
+  const peakFrom = Math.max(base, weeks - taper - specific);
   return Array.from({ length: weeks }, (_, w) =>
     w >= weeks - taper ? "taper" : w < base ? "base" : w >= peakFrom ? "peak" : "build",
   );
@@ -72,7 +79,8 @@ export function phaseRotation(phase: Phase, goalKm: number, experience: Experien
   const beginner = experience === "beginner";
   switch (phase) {
     case "base":
-      return ["strides", "fartlek", "hills", "progression"];
+      // Beginners: strides and short hills before anything continuous at a hard effort.
+      return beginner ? ["strides", "hills", "strides", "fartlek"] : ["strides", "fartlek", "hills", "progression"];
     case "build":
       return beginner
         ? ["tempo", "fartlek", "cruise", "vo2-800", "progression", "hills"]
@@ -92,7 +100,7 @@ export function phaseRotation(phase: Phase, goalKm: number, experience: Experien
  * sessions change from week to week and come back only after the whole list.
  */
 export function chooseSessions(weeklyTypes: RunType[], weeks: number, goalKm: number, experience: Experience): (QualitySession | undefined)[][] {
-  const phases = weekPhases(weeks, goalKm);
+  const phases = weekPhases(weeks, goalKm, experience);
   const next: Partial<Record<Phase, number>> = {};
   return phases.map((phase) => {
     const list = phaseRotation(phase, goalKm, experience);
@@ -127,7 +135,7 @@ export function longRotation(phase: Phase, goalKm: number, experience: Experienc
 
 /** One style per week for the long run; lighter weeks keep it easy and do not advance the rotation. */
 export function chooseLongStyles(weeks: number, goalKm: number, experience: Experience, lighter: boolean[] = []): LongStyle[] {
-  const phases = weekPhases(weeks, goalKm);
+  const phases = weekPhases(weeks, goalKm, experience);
   const next: Partial<Record<Phase, number>> = {};
   return phases.map((phase, w) => {
     if (lighter[w]) return "easy";
