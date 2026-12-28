@@ -5,6 +5,7 @@ import { type TrainingPaces, targetPace } from "../../domain/trainingPaces";
 import type { CompletedRun, Feel, PlannedRun } from "../../domain/types";
 import { Field } from "../../ui/Field";
 import { FEEL_LABEL, runTitle } from "../../ui/labels";
+import { useUnsaved } from "../../ui/unsaved";
 import { PaceRangeText } from "../../ui/PaceRangeText";
 
 interface Props {
@@ -27,7 +28,8 @@ const FEELS: Feel[] = [1, 2, 3, 4, 5];
 
 export function LogRunForm({ planned, date: initialDate, paces, expectedSec, findPlanned, onSave }: Props) {
   const [date, setDate] = useState(initialDate);
-  const [distance, setDistance] = useState(planned ? String(planned.distanceKm) : "");
+  const initialDistance = planned ? String(planned.distanceKm) : "";
+  const [distance, setDistance] = useState(initialDistance);
   const [duration, setDuration] = useState("");
   const [feel, setFeel] = useState<Feel | undefined>();
   const [notes, setNotes] = useState("");
@@ -41,6 +43,8 @@ export function LogRunForm({ planned, date: initialDate, paces, expectedSec, fin
   const [linkMatch, setLinkMatch] = useState(true);
   const sec = parseDuration(duration);
   const pace = km > 0 && sec ? formatPace(paceSecPerKm(km, sec)) : null;
+
+  useUnsaved(date !== initialDate || distance !== initialDistance || duration !== "" || notes !== "" || feel !== undefined || unmeasured);
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();

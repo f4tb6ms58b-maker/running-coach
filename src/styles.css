@@ -407,6 +407,8 @@ h2 small { font-size: var(--fs-sm); font-weight: 400; }
 @media (prefers-reduced-motion: no-preference) { .sheet { animation: rise 0.22s ease-out; } }
 @keyframes rise { from { transform: translateY(24px); opacity: 0; } }
 .sheet-head { position: sticky; top: 0; background: var(--card); display: flex; justify-content: space-between; align-items: center; padding: 14px 0 10px; z-index: 1; }
+.sheet-head { flex-wrap: wrap; }
+.sheet-ask { flex-basis: 100%; display: grid; gap: var(--sp-2); margin-top: var(--sp-2); padding: var(--sp-3); border-radius: var(--r-md); background: color-mix(in srgb, var(--bib) 24%, var(--card)); font-weight: 600; }
 .sheet-body { display: grid; gap: var(--sp-4); }
 .move summary { cursor: pointer; color: var(--focus); padding-block: 12px; }
 

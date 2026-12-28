@@ -3,6 +3,7 @@ import type { RunChanges } from "../../domain/planEdits";
 import { LONG_INFO, LONG_STYLES, QUALITY_SESSIONS, SESSION_INFO } from "../../domain/qualitySessions";
 import type { LongStyle, PlannedRun, QualitySession, RunType } from "../../domain/types";
 import { Field } from "../../ui/Field";
+import { useUnsaved } from "../../ui/unsaved";
 import { RUN_TYPES, RUN_TYPE_LABEL } from "../../ui/labels";
 
 interface Props {
@@ -26,11 +27,16 @@ export function EditRunForm({ run, date, submitLabel, onSave, onDelete }: Props)
   const [error, setError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
+  const values = JSON.stringify([type, session, longStyle, distance, day, time, note]);
+  const [saved, setSaved] = useState(values);
+  useUnsaved(values !== saved);
+
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
     try {
       await onSave({ type, session: type === "quality" ? session : undefined, longStyle: type === "long" ? longStyle : undefined, distanceKm: Number(distance), date: day, time, note });
+      setSaved(values);
     } catch (err) {
       setError(err instanceof Error ? err.message : "השמירה נכשלה");
     }
