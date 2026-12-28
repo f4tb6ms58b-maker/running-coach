@@ -302,17 +302,25 @@ button.dot::before { content: ""; position: absolute; inset: -6px -2px; } /* 44p
 .is-today .cal-date { display: inline-grid; place-items: center; justify-self: start; min-width: 20px; height: 20px; border-radius: 10px; background: var(--brand); color: #fff; font-weight: 800; }
 .cal-date { font-size: var(--fs-xs); color: var(--muted); padding-inline-start: 2px; }
 .chip {
-  min-height: 44px; padding: 4px 3px 3px; border-radius: var(--r-sm); border: 0;
+  min-height: 44px; padding: 4px 1px 3px; border-radius: var(--r-sm); border: 0;
   background: color-mix(in srgb, var(--type) 9%, var(--card)); display: grid; justify-items: center; gap: 1px; line-height: 1.1; position: relative;
   box-shadow: inset 0 3px 0 var(--type);
 }
-.chip-type { font-size: var(--fs-2xs); color: var(--muted); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.chip:has(.chip-status) .chip-type { padding-inline-start: 9px; }
+.chip-type { font-size: var(--fs-2xs); color: var(--muted); max-width: 100%; overflow: hidden; text-overflow: ellipsis; text-align: center; }
 .chip { min-width: 0; overflow: hidden; }
+/* Phones: the whole width goes to the seven columns, so workout names fit. */
+@media (max-width: 440px) {
+  .cal-week { padding-inline: 4px; }
+  .cal-grid { gap: 2px; }
+  .cal-day { padding-inline: 1px; }
+  .chip-type { letter-spacing: -0.03em; }
+  .chip .chip-status { position: static; } /* its own line: beside the name or the number it would cover them */
+}
+@media (max-width: 340px) { .chip-type { font-size: 0.625rem; letter-spacing: -0.05em; } }
 .chip-km { font: 700 1.25rem/1 var(--display); font-variant-numeric: tabular-nums; }
 .chip .profile { width: 100%; height: 14px; gap: 0; overflow: hidden; padding: 0; border-bottom-width: 1px; color: color-mix(in srgb, var(--type) 40%, transparent); }
 .chip .pb { min-width: 0; border-radius: 1px 1px 0 0; }
-.chip-status { position: absolute; top: 3px; inset-inline-start: 3px; font-size: var(--fs-xs); font-weight: 800; }
+.chip-status { position: absolute; top: 3px; inset-inline-start: 3px; line-height: 1.1; font-size: var(--fs-xs); font-weight: 800; }
 .chip.status-complete { background: color-mix(in srgb, var(--st-complete) 16%, var(--card)); }
 .chip.status-complete .chip-status { color: var(--st-complete); }
 .chip.status-partial { background: color-mix(in srgb, var(--st-partial) 18%, var(--card)); }

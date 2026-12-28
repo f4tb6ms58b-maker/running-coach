@@ -136,7 +136,7 @@ export function todayIso(): string {
 }
 
 export const RUN_TYPE_SHORT: Record<RunType, string> = {
-  recovery: "התאוש׳",
+  recovery: "קלה",
   quality: "איכות",
   long: "ארוכה",
 };
