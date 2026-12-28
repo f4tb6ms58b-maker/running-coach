@@ -6,6 +6,8 @@ interface Props {
   title: string;
   onClose: () => void;
   children: ReactNode;
+  /** Stays visible at the bottom while the content scrolls. */
+  footer?: ReactNode;
 }
 
 const FOCUSABLE =
@@ -15,7 +17,7 @@ const FOCUSABLE =
  * A modal panel that slides up from the bottom on phones and sits centred on wide screens.
  * Tab stays inside it, Escape and the back button close it (asking first when typing would be lost), and focus goes back to whatever opened it.
  */
-export function Sheet({ title, onClose, children }: Props) {
+export function Sheet({ title, onClose, children, footer }: Props) {
   const panel = useRef<HTMLDivElement>(null);
   const unsaved = useRef(new Set<string>());
   const [asking, setAsking] = useState(false);
@@ -96,6 +98,7 @@ export function Sheet({ title, onClose, children }: Props) {
         </header>
         <UnsavedContext value={report}>
           <div className="sheet-body">{children}</div>
+          {footer}
         </UnsavedContext>
       </div>
     </div>

@@ -1,4 +1,4 @@
-import { type ComponentProps, useState } from "react";
+import { type ComponentProps, useRef, useState } from "react";
 import type { CoachModel } from "../../domain/coachModel";
 import { compliance } from "../../domain/compliance";
 import { formatDuration } from "../../domain/pace";
@@ -18,6 +18,7 @@ import { StatTile } from "../../ui/StatTile";
 import { LogRunForm } from "../log/LogRunForm";
 import { EditRunForm } from "./EditRunForm";
 import { GarminExport } from "./GarminExport";
+import { LogJump } from "./LogJump";
 import { RunResult } from "./RunResult";
 import { WorkoutSteps } from "./WorkoutSteps";
 import { WorkoutProfile } from "../../ui/WorkoutProfile";
@@ -46,6 +47,7 @@ function linkCandidates(run: CompletedRun, plan: TrainingPlan, model: CoachModel
 }
 
 export function WorkoutSheet({ target, plan, completed, model, actions, garmin, onClose }: Props) {
+  const logForm = useRef<HTMLDivElement>(null);
   if (target.kind === "new") return <NewOnDay date={target.date} plan={plan} model={model} actions={actions} onClose={onClose} />;
 
   if (target.kind === "completed") {
@@ -75,7 +77,7 @@ export function WorkoutSheet({ target, plan, completed, model, actions, garmin, 
   const expected = model.plannedStress.get(run.id);
 
   return (
-    <Sheet title={runTitle(run)} onClose={onClose}>
+    <Sheet title={runTitle(run)} onClose={onClose} footer={!done && run.date <= model.today && <LogJump key={run.id} form={logForm} />}>
       <div className="row-between">
         <span>{formatLongDate(run.date)}{run.time && <> · <bdi dir="ltr">{run.time}</bdi></>}</span>
         <span className={`status status-${status}`}>{COMPLIANCE_ICON[status]} {COMPLIANCE_LABEL[status]}</span>
@@ -112,7 +114,9 @@ export function WorkoutSheet({ target, plan, completed, model, actions, garmin, 
         <>
           <GarminExport run={run} workout={workout} garmin={garmin} actions={actions} />
           {run.date <= model.today ? (
-            <LogRunForm key={run.id} planned={run} date={run.date} paces={model.paces} expectedSec={expected?.durationSec} onSave={(r) => actions.logRun(r)} />
+            <div className="log-anchor" ref={logForm}>
+              <LogRunForm key={run.id} planned={run} date={run.date} paces={model.paces} expectedSec={expected?.durationSec} onSave={(r) => actions.logRun(r)} />
+            </div>
           ) : (
             // A future workout: logging is the exception (ran it early), so keep it out of the way.
             <details className="move">

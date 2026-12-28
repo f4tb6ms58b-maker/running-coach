@@ -409,6 +409,8 @@ h2 small { font-size: var(--fs-sm); font-weight: 400; }
 .sheet-head { position: sticky; top: 0; background: var(--card); display: flex; justify-content: space-between; align-items: center; padding: 14px 0 10px; z-index: 1; }
 .sheet-head { flex-wrap: wrap; }
 .sheet-ask { flex-basis: 100%; display: grid; gap: var(--sp-2); margin-top: var(--sp-2); padding: var(--sp-3); border-radius: var(--r-md); background: color-mix(in srgb, var(--bib) 24%, var(--card)); font-weight: 600; }
+.sheet-foot { position: sticky; bottom: calc(-20px - env(safe-area-inset-bottom)); z-index: 1; margin-inline: -16px; padding: var(--sp-3) 16px calc(var(--sp-3) + env(safe-area-inset-bottom)); display: grid; background: var(--card); border-top: 1px solid var(--line); }
+.log-anchor { scroll-margin-top: 76px; }
 .sheet-body { display: grid; gap: var(--sp-4); }
 .move summary { cursor: pointer; color: var(--focus); padding-block: 12px; }
 
