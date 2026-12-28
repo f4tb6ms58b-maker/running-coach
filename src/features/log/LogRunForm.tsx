@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { formatPace, maskDuration, paceSecPerKm, parseDuration } from "../../domain/pace";
+import { formatDuration, formatPace, maskDuration, paceSecPerKm, parseDuration } from "../../domain/pace";
 import { SESSION_INFO } from "../../domain/qualitySessions";
 import { type TrainingPaces, targetPace } from "../../domain/trainingPaces";
 import type { CompletedRun, Feel, PlannedRun } from "../../domain/types";
@@ -11,6 +11,8 @@ import { PaceRangeText } from "../../ui/PaceRangeText";
 interface Props {
   /** The planned run being logged; leave out for a free run. */
   planned?: PlannedRun;
+  /** A logged run being corrected. */
+  run?: CompletedRun;
   date: string;
   paces: TrainingPaces;
   /** The planned run's expected time; with it the run can be marked done without a distance or time. */
@@ -26,16 +28,17 @@ const MAX_PACE = 1800;
 
 const FEELS: Feel[] = [1, 2, 3, 4, 5];
 
-export function LogRunForm({ planned, date: initialDate, paces, expectedSec, findPlanned, onSave }: Props) {
+export function LogRunForm({ planned, run, date: initialDate, paces, expectedSec, findPlanned, onSave }: Props) {
   const [date, setDate] = useState(initialDate);
-  const initialDistance = planned ? String(planned.distanceKm) : "";
+  const initialDistance = run ? String(run.distanceKm) : planned ? String(planned.distanceKm) : "";
+  const initialDuration = run && !run.unmeasured ? formatDuration(run.durationSec) : "";
   const [distance, setDistance] = useState(initialDistance);
-  const [duration, setDuration] = useState("");
-  const [feel, setFeel] = useState<Feel | undefined>();
-  const [notes, setNotes] = useState("");
+  const [duration, setDuration] = useState(initialDuration);
+  const [feel, setFeel] = useState<Feel | undefined>(run?.feel);
+  const [notes, setNotes] = useState(run?.notes ?? "");
   const [error, setError] = useState<string | null>(null);
   const canSkipNumbers = planned !== undefined && expectedSec !== undefined && expectedSec > 0;
-  const [unmeasured, setUnmeasured] = useState(false);
+  const [unmeasured, setUnmeasured] = useState(!!run?.unmeasured);
   const noNumbers = canSkipNumbers && unmeasured;
 
   const km = Number(distance);
@@ -44,7 +47,7 @@ export function LogRunForm({ planned, date: initialDate, paces, expectedSec, fin
   const sec = parseDuration(duration);
   const pace = km > 0 && sec ? formatPace(paceSecPerKm(km, sec)) : null;
 
-  useUnsaved(date !== initialDate || distance !== initialDistance || duration !== "" || notes !== "" || feel !== undefined || unmeasured);
+  useUnsaved(date !== initialDate || distance !== initialDistance || duration !== initialDuration || notes !== (run?.notes ?? "") || feel !== run?.feel || unmeasured !== !!run?.unmeasured);
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -64,7 +67,7 @@ export function LogRunForm({ planned, date: initialDate, paces, expectedSec, fin
 
   return (
     <form className="stack" onSubmit={submit} noValidate>
-      <h3>תיעוד</h3>
+      <h3>{run ? "תיקון התיעוד" : "תיעוד"}</h3>
       {canSkipNumbers && (
         <label className="check">
           <input type="checkbox" checked={unmeasured} onChange={(e) => { setUnmeasured(e.target.checked); setError(null); }} />
@@ -112,7 +115,7 @@ export function LogRunForm({ planned, date: initialDate, paces, expectedSec, fin
         <input id="log-notes" maxLength={2000} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="מסלול, מזג אוויר, כאבים…" />
       </Field>
       {error && <p className="error" role="alert">{error}</p>}
-      <button type="submit" className="primary">{noNumbers ? "סימון כבוצע" : "שמירת ריצה"}</button>
+      <button type="submit" className="primary">{noNumbers ? "סימון כבוצע" : run ? "שמירת התיקון" : "שמירת ריצה"}</button>
     </form>
   );
 }

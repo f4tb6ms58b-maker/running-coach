@@ -138,6 +138,10 @@ export const localStore: AthleteStore & LocalExtras = {
     write(KEYS.completed, read<CompletedRun[]>(KEYS.completed, []).filter((r) => r.id !== id));
     emit();
   },
+  async replaceRun(run) {
+    write(KEYS.completed, read<CompletedRun[]>(KEYS.completed, []).map((r) => (r.id === run.id ? run : r)));
+    emit();
+  },
   async linkRun(id, plannedRunId) {
     write(
       KEYS.completed,

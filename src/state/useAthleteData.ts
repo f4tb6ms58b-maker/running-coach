@@ -6,6 +6,7 @@ import type { Athlete, CompletedRun, PlanSettings, PlannedRun } from "../domain/
 import { normalizePlan } from "../domain/qualitySessions";
 import { describeRunAdded, describeRunChange, describeRunRemoved } from "../domain/changeLog";
 import { garminWorkoutHash, toGarminWorkout } from "../domain/garminWorkout";
+import { type LoggedValues, correctRun } from "../domain/runEdit";
 import { planImport } from "../domain/runImport";
 import { fitWorkoutName } from "../domain/workoutText";
 import { buildWorkout } from "../domain/workouts";
@@ -81,6 +82,8 @@ export function useAthleteData(store: AthleteStore) {
         for (const r of runs) await store.addRun(r);
         if (runs.length) note(`ייבא ${runs.length === 1 ? "ריצה אחת" : `${runs.length} ריצות`} מ${from}`);
       },
+      editRun: (run: CompletedRun, values: LoggedValues) =>
+        guard(store.replaceRun(correctRun(run, values)).then(() => note(`תיקן תיעוד של ריצה: ${values.distanceKm} ק"מ`))),
       deleteRun: (id: string) => guard(store.deleteRun(id).then(() => note("מחק תיעוד של ריצה"))),
       /** These throw on invalid input (shown in the form) and reject if saving fails. */
       editPlannedRun: async (runId: string, changes: RunChanges) => {

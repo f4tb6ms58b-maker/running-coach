@@ -156,6 +156,8 @@ function traineeStore(db: Firestore, uid: string, author: Account, garmin: Garmi
     savePlan: (plan) => settle(updateDoc(ref, { plan: { ...plan, athleteId: uid } })),
     addRun: (run) => settle(addDoc(runs, run)),
     deleteRun: (runId) => settle(deleteDoc(doc(runs, runId))),
+    // The rules let a logged run be added or removed, not rewritten: both at once, or neither.
+    replaceRun: ({ id, ...run }) => settle(writeBatch(db).set(doc(runs), run).delete(doc(runs, id)).commit()),
     linkRun: (runId, plannedRunId) => settle(updateDoc(doc(runs, runId), { plannedRunId: plannedRunId ?? deleteField() })),
   };
 }

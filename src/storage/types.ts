@@ -35,6 +35,8 @@ export interface AthleteStore {
   savePlan(plan: TrainingPlan): Promise<void>;
   addRun(run: Omit<CompletedRun, "id">): Promise<void>;
   deleteRun(id: string): Promise<void>;
+  /** Saves a corrected version of a logged run in place of the old one (its id may change). */
+  replaceRun(run: CompletedRun): Promise<void>;
   /** Link a logged run to a planned workout, or unlink it (null). */
   linkRun(id: string, plannedRunId: string | null): Promise<void>;
   /** Garmin for this athlete, when the build has it on (VITE_GARMIN_MODE). */

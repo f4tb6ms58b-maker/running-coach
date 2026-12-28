@@ -18,6 +18,8 @@ interface Props {
   candidates?: PlannedRun[];
   /** Link to a planned workout, or unlink (null). */
   onLink?: (plannedRunId: string | null) => void;
+  /** Correct the date, distance, time, feel or notes. */
+  onEdit: () => void;
   onDelete: () => void;
 }
 
@@ -25,7 +27,7 @@ interface Props {
 const diff = (n: number) => `${n > 0 ? "+" : n < 0 ? "−" : "±"}${Math.abs(Math.round(n * 10) / 10)}`;
 
 /** What was actually run, against the target pace when there was one. */
-export function RunResult({ run, stress, target, planned, today, candidates, onLink, onDelete }: Props) {
+export function RunResult({ run, stress, target, planned, today, candidates, onLink, onEdit, onDelete }: Props) {
   const pace = paceSecPerKm(run.distanceKm, run.durationSec);
   const verdict = target ? classifyPace(pace, target) : undefined;
   const feedback = runFeedback(run, planned, target, today);
@@ -88,6 +90,7 @@ export function RunResult({ run, stress, target, planned, today, candidates, onL
           <button type="button" disabled={!linkTo} onClick={() => onLink(linkTo)}>שיוך</button>
         </div>
       )}
+      <button type="button" onClick={onEdit}>תיקון התיעוד</button>
       {confirmDelete ? (
         <div className="row">
           <button type="button" className="danger" onClick={onDelete}>כן, למחוק את התיעוד</button>

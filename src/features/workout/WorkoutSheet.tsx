@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { type ComponentProps, useState } from "react";
 import type { CoachModel } from "../../domain/coachModel";
 import { compliance } from "../../domain/compliance";
 import { formatDuration } from "../../domain/pace";
 import { LONG_INFO, SESSION_INFO } from "../../domain/qualitySessions";
-import { targetPace } from "../../domain/trainingPaces";
+import { type TrainingPaces, targetPace } from "../../domain/trainingPaces";
 import type { CompletedRun, PlannedRun, TrainingPlan } from "../../domain/types";
+import type { LoggedValues } from "../../domain/runEdit";
 import { matchPlanned } from "../../domain/runImport";
 import { addDays } from "../../domain/dates";
 import type { GarminProvider } from "../../integrations/garmin/types";
@@ -52,8 +53,10 @@ export function WorkoutSheet({ target, plan, completed, model, actions, garmin, 
     if (!run) return null;
     return (
       <Sheet title={`ריצה חופשית · ${formatLongDate(run.date)}`} onClose={onClose}>
-        <RunResult
+        <LoggedRun
           run={run}
+          paces={model.paces}
+          onEdit={(v) => { actions.editRun(run, v); onClose(); }}
           stress={model.runStress.get(run.id)}
           today={model.today}
           candidates={linkCandidates(run, plan, model)}
@@ -92,8 +95,12 @@ export function WorkoutSheet({ target, plan, completed, model, actions, garmin, 
       </div>
       <WorkoutSteps workout={workout} />
       {done ? (
-        <RunResult
+        <LoggedRun
+          key={done.id}
           run={done}
+          paces={model.paces}
+          expectedSec={expected?.durationSec}
+          onEdit={(v) => actions.editRun(done, v)}
           stress={model.runStress.get(done.id)}
           target={targetPace(run, model.paces)}
           planned={run}
@@ -127,6 +134,25 @@ export function WorkoutSheet({ target, plan, completed, model, actions, garmin, 
         />
       </details>
     </Sheet>
+  );
+}
+
+/** A logged run: what was run, or the same form again to correct it. */
+function LoggedRun({ run, planned, paces, expectedSec, onEdit, ...result }: Omit<ComponentProps<typeof RunResult>, "onEdit"> & { paces: TrainingPaces; expectedSec?: number; onEdit: (v: LoggedValues) => void }) {
+  const [editing, setEditing] = useState(false);
+  if (!editing) return <RunResult run={run} planned={planned} onEdit={() => setEditing(true)} {...result} />;
+  return (
+    <section className="stack">
+      <LogRunForm
+        planned={planned}
+        run={run}
+        date={run.date}
+        paces={paces}
+        expectedSec={expectedSec}
+        onSave={(v) => { onEdit({ ...v, plannedRunId: run.plannedRunId }); setEditing(false); }}
+      />
+      <button type="button" onClick={() => setEditing(false)}>ביטול</button>
+    </section>
   );
 }
 
