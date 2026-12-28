@@ -13,6 +13,13 @@ function sameRun(a: Pick<CompletedRun, "date" | "distanceKm" | "durationSec">, b
   return a.date === b.date && Math.abs(a.distanceKm - b.distanceKm) <= 0.3 && Math.abs(a.durationSec - b.durationSec) <= 120;
 }
 
+/** The workout a run on this day most likely belongs to: planned that day, not logged yet, closest in distance. */
+export function matchPlanned(date: string, distanceKm: number, planned: PlannedRun[], isLogged: (id: string) => boolean): PlannedRun | undefined {
+  return planned
+    .filter((p) => p.date === date && !isLogged(p.id))
+    .sort((a, b) => Math.abs(a.distanceKm - distanceKm) - Math.abs(b.distanceKm - distanceKm))[0];
+}
+
 /**
  * Which imported runs to log. Skips what is already there; links each new run to an unlogged
  * planned workout on the same day (the one closest in distance).
@@ -28,9 +35,7 @@ export function planImport(imported: ImportedRun[], completed: CompletedRun[], p
       continue;
     }
     sources.add(run.source);
-    const match = planned
-      .filter((p) => p.date === run.date && !linked.has(p.id))
-      .sort((a, b) => Math.abs(a.distanceKm - run.distanceKm) - Math.abs(b.distanceKm - run.distanceKm))[0];
+    const match = matchPlanned(run.date, run.distanceKm, planned, (id) => linked.has(id));
     if (match) linked.add(match.id);
     add.push({
       date: run.date,

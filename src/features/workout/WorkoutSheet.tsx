@@ -5,6 +5,7 @@ import { formatDuration } from "../../domain/pace";
 import { LONG_INFO, SESSION_INFO } from "../../domain/qualitySessions";
 import { targetPace } from "../../domain/trainingPaces";
 import type { CompletedRun, PlannedRun, TrainingPlan } from "../../domain/types";
+import { matchPlanned } from "../../domain/runImport";
 import { addDays } from "../../domain/dates";
 import type { GarminProvider } from "../../integrations/garmin/types";
 import { buildWorkout } from "../../domain/workouts";
@@ -44,7 +45,7 @@ function linkCandidates(run: CompletedRun, plan: TrainingPlan, model: CoachModel
 }
 
 export function WorkoutSheet({ target, plan, completed, model, actions, garmin, onClose }: Props) {
-  if (target.kind === "new") return <NewOnDay date={target.date} model={model} actions={actions} onClose={onClose} />;
+  if (target.kind === "new") return <NewOnDay date={target.date} plan={plan} model={model} actions={actions} onClose={onClose} />;
 
   if (target.kind === "completed") {
     const run = completed.find((r) => r.id === target.runId);
@@ -130,7 +131,7 @@ export function WorkoutSheet({ target, plan, completed, model, actions, garmin, 
 }
 
 /** An empty spot in the calendar (or the + button): log a run, or add a workout to the plan. */
-function NewOnDay({ date, model, actions, onClose }: { date: string; model: CoachModel; actions: AthleteActions; onClose: () => void }) {
+function NewOnDay({ date, plan, model, actions, onClose }: { date: string; plan: TrainingPlan; model: CoachModel; actions: AthleteActions; onClose: () => void }) {
   const [mode, setMode] = useState<"log" | "plan">(date > model.today ? "plan" : "log");
   return (
     <Sheet title={mode === "log" ? "תיעוד ריצה" : "אימון חדש בתוכנית"} onClose={onClose}>
@@ -139,7 +140,7 @@ function NewOnDay({ date, model, actions, onClose }: { date: string; model: Coac
         <button type="button" className={mode === "plan" ? "active" : ""} aria-pressed={mode === "plan"} onClick={() => setMode("plan")}>אימון מתוכנן</button>
       </div>
       {mode === "log" ? (
-        <LogRunForm date={date <= model.today ? date : model.today} paces={model.paces} onSave={(r) => { actions.logRun(r); onClose(); }} />
+        <LogRunForm date={date <= model.today ? date : model.today} paces={model.paces} findPlanned={(d, km) => matchPlanned(d, km, plan.runs, (id) => model.doneByPlanned.has(id))} onSave={(r) => { actions.logRun(r); onClose(); }} />
       ) : (
         <EditRunForm date={date} submitLabel="הוספה לתוכנית" onSave={async (r) => { await actions.addPlannedRun(r); onClose(); }} />
       )}

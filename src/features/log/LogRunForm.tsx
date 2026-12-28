@@ -14,6 +14,8 @@ interface Props {
   paces: TrainingPaces;
   /** The planned run's expected time; with it the run can be marked done without a distance or time. */
   expectedSec?: number;
+  /** A free run: finds the planned workout it probably is, to offer linking them. */
+  findPlanned?: (date: string, distanceKm: number) => PlannedRun | undefined;
   onSave: (run: Omit<CompletedRun, "id">) => void;
 }
 
@@ -23,7 +25,7 @@ const MAX_PACE = 1800;
 
 const FEELS: Feel[] = [1, 2, 3, 4, 5];
 
-export function LogRunForm({ planned, date: initialDate, paces, expectedSec, onSave }: Props) {
+export function LogRunForm({ planned, date: initialDate, paces, expectedSec, findPlanned, onSave }: Props) {
   const [date, setDate] = useState(initialDate);
   const [distance, setDistance] = useState(planned ? String(planned.distanceKm) : "");
   const [duration, setDuration] = useState("");
@@ -35,6 +37,8 @@ export function LogRunForm({ planned, date: initialDate, paces, expectedSec, onS
   const noNumbers = canSkipNumbers && unmeasured;
 
   const km = Number(distance);
+  const match = planned ? undefined : findPlanned?.(date, km || 0);
+  const [linkMatch, setLinkMatch] = useState(true);
   const sec = parseDuration(duration);
   const pace = km > 0 && sec ? formatPace(paceSecPerKm(km, sec)) : null;
 
@@ -51,7 +55,7 @@ export function LogRunForm({ planned, date: initialDate, paces, expectedSec, onS
     const secPerKm = paceSecPerKm(km, sec);
     if (secPerKm < MIN_PACE || secPerKm > MAX_PACE) return setError(`יוצא קצב של ${formatPace(secPerKm)} דק' לק"מ. כדאי לבדוק את המרחק והזמן`);
     setError(null);
-    onSave({ plannedRunId: planned?.id, date, distanceKm: km, durationSec: sec, feel, notes: notes.trim() || undefined });
+    onSave({ plannedRunId: planned?.id ?? (linkMatch ? match?.id : undefined), date, distanceKm: km, durationSec: sec, feel, notes: notes.trim() || undefined });
   };
 
   return (
@@ -85,6 +89,12 @@ export function LogRunForm({ planned, date: initialDate, paces, expectedSec, onS
         </Field>
         </>}
       </div>
+      {match && (
+        <label className="check notice">
+          <input id="log-link" type="checkbox" checked={linkMatch} onChange={(e) => setLinkMatch(e.target.checked)} />
+          <span>זה האימון שתוכנן ליום הזה: {runTitle(match)}, {match.distanceKm} ק"מ</span>
+        </label>
+      )}
       <Field label="איך הרגיש?" group hint={feel ? FEEL_LABEL[feel] : undefined}>
         <div className="segmented feel">
           {FEELS.map((f) => (
