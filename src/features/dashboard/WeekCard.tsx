@@ -42,7 +42,7 @@ export function WeekCard({ plan, completed, model, open }: Props) {
           return (
             <li key={date} className={date === model.today ? "is-today" : ""}>
               <span className="muted">{letter}</span>
-              {runs.length === 0 && <span className="dot dot-rest" aria-label="מנוחה" />}
+              {runs.length === 0 && <span className="dot dot-rest" role="img" aria-label="מנוחה" />}
               {runs.map((r) => {
                 const st = compliance(r, model.doneByPlanned.get(r.id), model.today);
                 return (
