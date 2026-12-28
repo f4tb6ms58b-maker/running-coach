@@ -30,6 +30,7 @@ export function RunResult({ run, stress, target, planned, today, candidates, onL
   const verdict = target ? classifyPace(pace, target) : undefined;
   const feedback = runFeedback(run, planned, target, today);
   const [linkTo, setLinkTo] = useState("");
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const m = run.metrics;
   return (
     <section className="stack">
@@ -87,7 +88,14 @@ export function RunResult({ run, stress, target, planned, today, candidates, onL
           <button type="button" disabled={!linkTo} onClick={() => onLink(linkTo)}>שיוך</button>
         </div>
       )}
-      <button type="button" className="danger-link" onClick={onDelete}>מחיקת התיעוד</button>
+      {confirmDelete ? (
+        <div className="row">
+          <button type="button" className="danger" onClick={onDelete}>כן, למחוק את התיעוד</button>
+          <button type="button" onClick={() => setConfirmDelete(false)}>ביטול</button>
+        </div>
+      ) : (
+        <button type="button" className="danger-link" onClick={() => setConfirmDelete(true)}>מחיקת התיעוד</button>
+      )}
     </section>
   );
 }
