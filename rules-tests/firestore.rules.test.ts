@@ -166,6 +166,17 @@ describe("change log", () => {
 });
 
 describe("watch imports and recent runs", () => {
+  it("corrects a logged run by adding the new version and deleting the old one together", async () => {
+    for (const db of [dana(), coachA()]) {
+      const runs = collection(db, "trainees/dana/runs");
+      const ref = await assertSucceeds(addDoc(runs, run));
+      await assertFails(updateDoc(ref, { distanceKm: 6 }));
+      await assertSucceeds(writeBatch(db).set(doc(runs), { ...run, distanceKm: 6 }).delete(ref).commit());
+    }
+    const ref = await assertSucceeds(addDoc(collection(dana(), "trainees/dana/runs"), run));
+    const other = rami();
+    await assertFails(writeBatch(other).set(doc(collection(other, "trainees/dana/runs")), run).delete(doc(other, ref.path)).commit());
+  });
   it("a run may carry where it came from and its fastest stretch", async () => {
     await assertSucceeds(addDoc(collection(dana(), "trainees/dana/runs"), { ...run, source: "fit:1103828340", best: { distanceKm: 5, durationSec: 1320 } }));
     await assertFails(addDoc(collection(dana(), "trainees/dana/runs"), { ...run, best: { distanceKm: -5, durationSec: 1320 } }));
