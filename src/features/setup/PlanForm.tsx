@@ -61,8 +61,8 @@ export function PlanForm({ settings, currentWeeklyKm, vdot, onSubmit, onCancel }
             <input id="plan-goal-km" type="number" inputMode="decimal" min={1} max={250} step="0.1" value={s.goalKmText} onChange={(e) => set("goalKmText", e.target.value)} placeholder="15" />
           </Field>
         )}
-        <Field label="זמן יעד" hint={goalHint(s, vdot)}>
-          <input id="plan-goal-time" inputMode="numeric" dir="ltr" value={s.goalTime} onChange={(e) => set("goalTime", maskDuration(e.target.value))} placeholder="אופציונלי, למשל 52:30" />
+        <Field label="זמן יעד (לא חובה)" hint={goalHint(s, vdot)}>
+          <input id="plan-goal-time" inputMode="numeric" dir="ltr" value={s.goalTime} onChange={(e) => set("goalTime", maskDuration(e.target.value))} placeholder="52:30" />
         </Field>
       </div>
 
@@ -109,10 +109,15 @@ export function PlanForm({ settings, currentWeeklyKm, vdot, onSubmit, onCancel }
           <input id="plan-km-max" type="number" inputMode="decimal" min={5} max={250} value={s.weeklyKmMax} onChange={(e) => set("weeklyKmMax", e.target.value)} placeholder="35" />
         </Field>
       </div>
-      <p className="muted small">
-        עד {MAX_RANGE_SPREAD_KM} ק"מ הפרש. התוכנית מתחילה בתחתית הטווח ועולה בהדרגה עד הראש שלו; כל שבוע רביעי קל יותר (למתחילים ולבני 50 ומעלה כל שבוע שלישי), והשבועות לפני המרוץ (טייפר) מתחת לטווח בכוונה.
-        כשהכושר עולה או שהמטרה משתנה, מעדכנים כאן את הטווח: השבועות שכבר עברו נשארים כמו שהם.
-      </p>
+      <p className="muted small">מתחילים בתחתית הטווח ועולים בהדרגה. עד {MAX_RANGE_SPREAD_KM} ק"מ הפרש.</p>
+      <details className="howto">
+        <summary>איך הנפח משתנה לאורך התוכנית?</summary>
+        <ul className="muted small">
+          <li>כל שבוע רביעי קל יותר (למתחילים ולבני 50 ומעלה: כל שבוע שלישי).</li>
+          <li>השבועות לפני המרוץ (טייפר) מתחת לטווח בכוונה.</li>
+          <li>כשהכושר עולה או שהמטרה משתנה, מעדכנים כאן את הטווח. השבועות שכבר עברו נשארים כמו שהם.</li>
+        </ul>
+      </details>
 
       <h2 id="plan-count-h">אימונים בשבוע</h2>
       <div className="segmented" role="group" aria-labelledby="plan-count-h">
@@ -122,7 +127,10 @@ export function PlanForm({ settings, currentWeeklyKm, vdot, onSubmit, onCancel }
           </button>
         ))}
       </div>
-      <ol className="run-types">
+      <p className="week-mix">השבוע שלך: <strong>{s.weeklyTypes.map((t) => RUN_TYPE_LABEL[t]).join(" · ")}</strong></p>
+      <details className="howto">
+        <summary>שינוי סוגי האימונים</summary>
+        <ol className="run-types">
         {s.weeklyTypes.map((type, i) => (
           <li key={i}>
             <span>אימון {i + 1}</span>
@@ -131,12 +139,16 @@ export function PlanForm({ settings, currentWeeklyKm, vdot, onSubmit, onCancel }
             </select>
           </li>
         ))}
-      </ol>
-      <p className="muted small">
-        <strong>התאוששות</strong>: ריצה קלה ונינוחה. <strong>ארוכה</strong>: הריצה הארוכה של השבוע. מתארכת בהדרגה, ומשתנה: קלה, עם סיום מהיר, עם קטע יציב, ולקראת חצי מרתון ומרתון גם קטעים בקצב המרוץ.
-        <strong> איכות</strong>: האימון הקשה, ומשתנה משבוע לשבוע לפי שלב ההכנה: בהתחלה האצות, פארטלק ועליות;
-        אחר כך טמפו, קרוז, 1000/800 ופירמידה, עם חלק עיקרי שמתארך בהדרגה; לקראת המרוץ עבודה בקצב היעד; ובשבוע האחרון אימון קצר לחידוד.
-      </p>
+        </ol>
+      </details>
+      <details className="howto">
+        <summary>מה ההבדל בין הסוגים?</summary>
+        <ul className="muted small">
+          <li><strong>התאוששות</strong>: ריצה קלה ונינוחה.</li>
+          <li><strong>ארוכה</strong>: הריצה הארוכה של השבוע. מתארכת בהדרגה, ומשתנה: קלה, עם סיום מהיר, עם קטע יציב, ולקראת חצי מרתון ומרתון גם קטעים בקצב המרוץ.</li>
+          <li><strong>איכות</strong>: האימון הקשה, לפי שלב ההכנה. בהתחלה האצות, פארטלק ועליות; אחר כך טמפו, קרוז, 1000/800 ופירמידה; לקראת המרוץ עבודה בקצב היעד; ובשבוע האחרון אימון קצר לחידוד.</li>
+        </ul>
+      </details>
       {error && <p className="error" role="alert">{error}</p>}
       <div className="actions">
         <button type="submit" className="primary" disabled={busy}>{busy ? "בונה…" : settings ? "עדכון התוכנית" : "בניית תוכנית"}</button>

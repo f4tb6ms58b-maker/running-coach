@@ -471,6 +471,10 @@ a.button { display: inline-flex; align-items: center; min-height: 44px; padding:
 .athlete-row { flex: 1; display: flex; justify-content: space-between; align-items: center; gap: var(--sp-2); text-align: start; }
 .garmin { border-top: 1px solid var(--line); padding-top: 12px; }
 .howto summary { cursor: pointer; color: var(--focus); padding-block: 12px; }
+.howto > ul { margin: 0 0 6px; padding-inline-start: 1.2rem; display: grid; gap: var(--sp-1); }
+.howto > ol.run-types { padding-inline-start: 0; font-size: inherit; }
+.setup-form .howto + .howto, .setup-form .small + .howto { margin-top: calc(-1 * var(--sp-3)); }
+.week-mix { padding: var(--sp-2) var(--sp-3); border-radius: var(--r-md); background: var(--soft); }
 .howto ol { margin: 6px 0; padding-inline-start: 1.2rem; display: grid; gap: var(--sp-1); font-size: var(--fs-md); }
 .numbered { margin: 0; padding-inline-start: 1.3rem; display: grid; gap: var(--sp-2); }
 .move .stack { margin-top: 10px; }
