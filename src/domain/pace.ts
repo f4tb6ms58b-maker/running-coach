@@ -33,6 +33,18 @@ export function parseDuration(text: string): number | null {
   return sec > 0 ? sec : null;
 }
 
+/**
+ * Adds the colons while a time is typed, because phone number pads have none: "3215" -> "32:15",
+ * "15210" -> "1:52:10". Text whose parts are already at most two digits is left as typed.
+ */
+export function maskDuration(text: string): string {
+  if (!/^[\d:]*$/.test(text) || text.split(":").every((p) => p.length <= 2)) return text;
+  const digits = text.replace(/:/g, "").slice(0, 6);
+  const parts: string[] = [];
+  for (let end = digits.length; end > 0; end -= 2) parts.unshift(digits.slice(Math.max(0, end - 2), end));
+  return parts.join(":");
+}
+
 function pad(n: number): string {
   return String(n).padStart(2, "0");
 }

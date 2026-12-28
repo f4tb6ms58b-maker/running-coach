@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { formatDuration, formatPace, parseDuration } from "../../domain/pace";
+import { formatDuration, formatPace, maskDuration, parseDuration } from "../../domain/pace";
 import { predictRaceTimeSec } from "../../domain/raceProjection";
 import type { PlanSettings, RunType } from "../../domain/types";
 import { MAX_RANGE_SPREAD_KM } from "../../domain/weeklyVolume";
@@ -62,7 +62,7 @@ export function PlanForm({ settings, currentWeeklyKm, vdot, onSubmit, onCancel }
           </Field>
         )}
         <Field label="זמן יעד" hint={goalHint(s, vdot)}>
-          <input id="plan-goal-time" inputMode="numeric" dir="ltr" value={s.goalTime} onChange={(e) => set("goalTime", e.target.value)} placeholder="אופציונלי, למשל 52:30" />
+          <input id="plan-goal-time" inputMode="numeric" dir="ltr" value={s.goalTime} onChange={(e) => set("goalTime", maskDuration(e.target.value))} placeholder="אופציונלי, למשל 52:30" />
         </Field>
       </div>
 

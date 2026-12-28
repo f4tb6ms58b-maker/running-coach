@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { maskDuration } from "../../domain/pace";
 import type { Athlete, Experience } from "../../domain/types";
 import { Field } from "../../ui/Field";
 import { EXPERIENCE_LABEL } from "../../ui/labels";
@@ -68,7 +69,7 @@ export function AthleteForm({ athlete, athleteId, submitLabel, onSubmit, onCance
             <input id="ath-base-km" type="number" inputMode="decimal" min={1} max={100} step="0.1" value={s.baseKm} onChange={(e) => set("baseKm", e.target.value)} placeholder="5" />
           </Field>
           <Field label="זמן" hint="25:30 או 1:52:10">
-            <input id="ath-base-time" inputMode="numeric" dir="ltr" value={s.baseTime} onChange={(e) => set("baseTime", e.target.value)} placeholder="25:30" />
+            <input id="ath-base-time" inputMode="numeric" dir="ltr" value={s.baseTime} onChange={(e) => set("baseTime", maskDuration(e.target.value))} placeholder="25:30" />
           </Field>
         </div>
       </fieldset>

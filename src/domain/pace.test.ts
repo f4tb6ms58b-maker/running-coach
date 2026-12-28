@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatDuration, formatPace, formatPaceRange, paceSecPerKm, parseDuration } from "./pace";
+import { formatDuration, formatPace, formatPaceRange, maskDuration, paceSecPerKm, parseDuration } from "./pace";
 
 describe("pace", () => {
   it("computes seconds per km", () => {
@@ -27,6 +27,18 @@ describe("pace", () => {
     expect(parseDuration("abc")).toBeNull();
     expect(parseDuration("")).toBeNull();
     expect(parseDuration("0:00")).toBeNull();
+  });
+
+  it("adds colons to digits typed on a number pad", () => {
+    const type = (keys: string) => [...keys].reduce((t, k) => maskDuration(t + k), "");
+    expect(type("3215")).toBe("32:15");
+    expect(type("15210")).toBe("1:52:10");
+    expect(type("32:15")).toBe("32:15");
+    expect(type("1:52:10")).toBe("1:52:10");
+    expect(type("1:5:30")).toBe("1:5:30");
+    expect(type("25")).toBe("25"); // minutes
+    expect(maskDuration("32:1")).toBe("32:1"); // deleting a digit
+    expect(maskDuration("abc")).toBe("abc");
   });
 
   it("formats a pace range fast-to-slow", () => {

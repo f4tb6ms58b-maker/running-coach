@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { formatPace, paceSecPerKm, parseDuration } from "../../domain/pace";
+import { formatPace, maskDuration, paceSecPerKm, parseDuration } from "../../domain/pace";
 import { SESSION_INFO } from "../../domain/qualitySessions";
 import { type TrainingPaces, targetPace } from "../../domain/trainingPaces";
 import type { CompletedRun, Feel, PlannedRun } from "../../domain/types";
@@ -16,6 +16,10 @@ interface Props {
   expectedSec?: number;
   onSave: (run: Omit<CompletedRun, "id">) => void;
 }
+
+/** Seconds per km outside this range are a typing mistake: faster than any world record, or slower than a stroll. */
+const MIN_PACE = 120;
+const MAX_PACE = 1800;
 
 const FEELS: Feel[] = [1, 2, 3, 4, 5];
 
@@ -44,6 +48,8 @@ export function LogRunForm({ planned, date: initialDate, paces, expectedSec, onS
     if (km > 250) return setError('מרחק עד 250 ק"מ');
     if (!sec) return setError("זמן בפורמט דקות:שניות או שעות:דקות:שניות");
     if (sec > 100 * 3600) return setError("זמן עד 100 שעות");
+    const secPerKm = paceSecPerKm(km, sec);
+    if (secPerKm < MIN_PACE || secPerKm > MAX_PACE) return setError(`יוצא קצב של ${formatPace(secPerKm)} דק' לק"מ. כדאי לבדוק את המרחק והזמן`);
     setError(null);
     onSave({ plannedRunId: planned?.id, date, distanceKm: km, durationSec: sec, feel, notes: notes.trim() || undefined });
   };
@@ -75,7 +81,7 @@ export function LogRunForm({ planned, date: initialDate, paces, expectedSec, onS
           <input id="log-distance" type="number" inputMode="decimal" step="0.1" value={distance} onChange={(e) => setDistance(e.target.value)} />
         </Field>
         <Field label="זמן" hint={pace ? `קצב ${pace} דק'/ק"מ` : "למשל 32:15"}>
-          <input id="log-duration" inputMode="numeric" dir="ltr" placeholder="mm:ss" value={duration} onChange={(e) => setDuration(e.target.value)} />
+          <input id="log-duration" inputMode="numeric" dir="ltr" placeholder="mm:ss" value={duration} onChange={(e) => setDuration(maskDuration(e.target.value))} />
         </Field>
         </>}
       </div>
