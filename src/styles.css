@@ -86,7 +86,11 @@
 
 /* ---------- Base ---------- */
 * { box-sizing: border-box; min-width: 0; }
-body { margin: 0; overflow-x: clip; }
+body { margin: 0; overflow-x: clip; padding-top: var(--top); }
+/* Installed on an iPhone the page runs under the clock and the camera: keep a strip of track there while scrolling. */
+:root { --top: env(safe-area-inset-top, 0px); --bars: var(--top); }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: var(--top); z-index: 25; background: var(--brand); }
+@media (orientation: landscape) { :root { --gutter: max(16px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)); } }
 h1, h2, h3, p { margin: 0; }
 h1 { font: 700 clamp(2.4rem, 9vw, 3.4rem)/0.95 var(--display); letter-spacing: 0.01em; }
 h2 { font-size: var(--fs-lg); font-weight: 700; letter-spacing: -0.01em; }
@@ -188,6 +192,7 @@ button.link, .danger-link { border: 0; background: none; min-height: 44px; paddi
   }
 }
 
+@media (orientation: landscape) { .screen > .hero { padding-inline: max(20px, var(--gutter)); } }
 /* The other screens: the same track, shorter. */
 .screen-hero { gap: var(--sp-3); padding: 20px 20px 22px; }
 .screen-hero h1 { font-size: clamp(3rem, 14vw, 5.6rem); line-height: 0.88; }
@@ -196,7 +201,7 @@ button.link, .danger-link { border: 0; background: none; min-height: 44px; paddi
 .scoreboard dd.is-words { font-size: 1.7rem; align-self: center; }
 @media (min-width: 900px) { .screen-hero .scoreboard dd.is-words { font-size: 3.4rem; } }
 @media (min-width: 900px) { .app .screen > .screen-hero { padding-block: 24px 28px; } .scoreboard.scoreboard-even { grid-auto-columns: minmax(180px, max-content); } .screen-hero .scoreboard dd { font-size: 3.4rem; } }
-.app:has(> .coach-bar) { --bars: 53px; }
+.app:has(> .coach-bar) { --bars: calc(53px + var(--top)); }
 @media (min-width: 900px) { .app:has(> .coach-bar) .nav { top: var(--bars); } }
 
 /* Today on the track. */
@@ -209,7 +214,7 @@ button.link, .danger-link { border: 0; background: none; min-height: 44px; paddi
 .hero-sub { color: rgb(255 255 255 / 0.86); font-size: var(--fs-md); }
 .hero-next { justify-self: start; background: rgb(255 255 255 / 0.12); border-color: rgb(255 255 255 / 0.28); color: #fff; }
 .scoreboard { margin: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content); gap: var(--sp-2); }
-.scoreboard div { display: grid; padding: 10px 14px 8px; border-radius: var(--r-md); background: rgb(255 255 255 / 0.12); border: 1px solid rgb(255 255 255 / 0.2); backdrop-filter: blur(6px); }
+.scoreboard div { display: grid; padding: 10px 14px 8px; border-radius: var(--r-md); background: rgb(255 255 255 / 0.12); border: 1px solid rgb(255 255 255 / 0.2); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
 @media (max-width: 340px) { .scoreboard div { padding-inline: 9px; } }
 .scoreboard dt { font-size: var(--fs-xs); color: rgb(255 255 255 / 0.72); order: 2; }
 .scoreboard dd { margin: 0; font: 700 2.4rem/1 var(--display); font-variant-numeric: tabular-nums; }
@@ -244,7 +249,7 @@ button.bib { background: var(--bib); border-color: var(--bib); color: var(--bib-
 /* ---------- Navigation ---------- */
 .nav {
   position: fixed; inset: auto 0 0 0; z-index: 20; display: flex; justify-content: space-around; gap: var(--sp-1);
-  background: color-mix(in srgb, var(--card) 92%, transparent); backdrop-filter: blur(12px);
+  background: color-mix(in srgb, var(--card) 92%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
   border-top: 1px solid var(--line); padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
 }
 .nav a {
@@ -254,7 +259,7 @@ button.bib { background: var(--bib); border-color: var(--bib); color: var(--bib-
 .nav a.active { color: var(--accent-text); background: color-mix(in srgb, var(--accent) 12%, transparent); }
 .nav .brand { display: none; }
 @media (min-width: 900px) {
-  .nav { position: sticky; top: 0; inset: 0 auto auto; justify-content: flex-start; padding: 8px 24px; border: 0; background: var(--brand); backdrop-filter: none; }
+  .nav { position: sticky; inset: var(--top) auto auto; justify-content: flex-start; padding: 8px 24px; border: 0; background: var(--brand); backdrop-filter: none; }
   .nav .brand { display: block; color: #fff; font: 700 2rem/1 var(--display); margin-inline-end: 24px; align-self: center; }
   .nav a { flex: none; grid-auto-flow: column; gap: var(--sp-2); align-items: center; padding: 0 16px; min-height: 44px; color: rgb(255 255 255 / 0.75); font-size: var(--fs-md); }
   .nav a.active { color: var(--bib-ink); background: var(--bib); }
@@ -589,7 +594,7 @@ a.button { display: inline-flex; align-items: center; min-height: 44px; padding:
 .trainee-name { font-weight: 700; font-size: var(--fs-lg); }
 .trainee-go { position: absolute; inset-inline-end: 14px; top: 50%; transform: translateY(-50%); font-size: var(--fs-xl); color: var(--muted); }
 .coach-list button { width: 100%; text-align: start; }
-.coach-bar { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-1) 14px; background: var(--ink); color: var(--card); font-size: var(--fs-md); }
+.coach-bar { position: sticky; top: var(--top); z-index: 30; display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-1) 14px; background: var(--ink); color: var(--card); font-size: var(--fs-md); }
 .coach-bar button { background: transparent; color: inherit; border-color: color-mix(in srgb, var(--card) 40%, transparent); min-height: 44px; padding: 2px 12px; }
 
 /* ---------- Opening screen: sign in, then the watch that comes apart ---------- */
