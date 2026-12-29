@@ -135,6 +135,16 @@ button.link, .danger-link { border: 0; background: none; min-height: 44px; paddi
 .screen { display: grid; gap: var(--sp-4); padding-top: 16px; }
 .screen-head { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-3); }
 .cols { display: grid; gap: var(--sp-4); }
+/* Today's cards: a stack on phones; on wide screens the goal takes the tall cell. */
+.bento { display: grid; gap: var(--sp-4); }
+@media (min-width: 900px) {
+  .bento { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
+  .bento > .card { grid-column: 1 / -1; align-content: start; }
+  .bento > .week-card { grid-area: 1 / 1; }
+  .bento > .form-card { grid-area: 2 / 1; }
+  .bento > .race-card { grid-area: 1 / 2 / span 2; padding: var(--sp-6); align-content: space-between; }
+  .bento .race-time { font-size: clamp(4.5rem, 9vw, 7rem); }
+}
 .col { display: grid; gap: var(--sp-4); align-content: start; }
 @media (min-width: 900px) { .cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
 .card { background: var(--card); border-radius: var(--r-lg); padding: var(--sp-5) var(--sp-4); box-shadow: 0 1px 0 var(--line); }
@@ -158,22 +168,34 @@ button.link, .danger-link { border: 0; background: none; min-height: 44px; paddi
 .screen > .hero { margin-top: -16px; }
 @media (min-width: 900px) { .hero { margin-inline: 0; border-radius: var(--r-xl); } .screen > .hero { margin-top: 0; } }
 .setup-screen .hero { margin-bottom: 16px; }
+/* Wide screens: the track runs edge to edge, joined to the navigation bar. The text keeps the page's width. */
+@media (min-width: 900px) {
+  .app .screen > .hero { margin-inline: calc(50% - 50vw); margin-top: -32px; padding-inline: max(var(--gutter), calc(50vw - 550px + var(--gutter))); border-radius: 0 0 var(--r-xl) var(--r-xl); }
+}
+/* Parallax: the lane lines run slower than the page. Browsers without scroll timelines show them still. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: scroll()) {
+    .hero { animation: lanes linear both; animation-timeline: scroll(root); animation-range: 0 600px; }
+    @keyframes lanes { to { background-position: 0 228px, 0 0; } }
+  }
+}
 
 /* Today on the track. */
 .today-hero { gap: var(--sp-4); padding-top: 18px; }
 .hero-top { display: flex; justify-content: space-between; gap: var(--sp-3); flex-wrap: wrap; font-size: var(--fs-sm); color: rgb(255 255 255 / 0.78); }
 .today-run, .today-rest { display: grid; gap: var(--sp-3); }
 .today-head { display: flex; justify-content: space-between; align-items: end; gap: var(--sp-3); }
-.hero-title { font: 700 clamp(3.2rem, 15vw, 4.6rem)/0.9 var(--display); margin: 0; }
+.hero-title { font: 700 clamp(3.4rem, 18vw, 8rem)/0.86 var(--display); margin: 0; }
 .hero-status { font-weight: 700; font-size: var(--fs-sm); padding: 4px 12px; border-radius: var(--r-pill); background: rgb(255 255 255 / 0.16); color: #fff; white-space: nowrap; }
 .hero-sub { color: rgb(255 255 255 / 0.86); font-size: var(--fs-md); }
 .hero-next { justify-self: start; background: rgb(255 255 255 / 0.12); border-color: rgb(255 255 255 / 0.28); color: #fff; }
-.scoreboard { margin: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content); gap: var(--sp-6); }
-.scoreboard div { display: grid; }
+.scoreboard { margin: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content); gap: var(--sp-2); }
+.scoreboard div { display: grid; padding: 10px 14px 8px; border-radius: var(--r-md); background: rgb(255 255 255 / 0.12); border: 1px solid rgb(255 255 255 / 0.2); backdrop-filter: blur(6px); }
 .scoreboard dt { font-size: var(--fs-xs); color: rgb(255 255 255 / 0.72); order: 2; }
 .scoreboard dd { margin: 0; font: 700 2.4rem/1 var(--display); font-variant-numeric: tabular-nums; }
 button.bib { background: var(--bib); border-color: var(--bib); color: var(--bib-ink); font-weight: 700; font-size: var(--fs-lg); min-height: 52px; border-radius: var(--r-md); }
 @media (min-width: 700px) { .today-hero button.bib { justify-self: start; min-width: 280px; } .today-hero { padding: 28px 32px; } }
+@media (min-width: 900px) { .app .screen > .today-hero { padding-block: 28px 32px; } .today-hero .scoreboard dd { font-size: 3.4rem; } }
 .plan-lane { display: grid; gap: 6px; padding-top: var(--sp-2); border-top: 1px solid rgb(255 255 255 / 0.18); }
 .plan-lane-track { position: relative; height: 4px; border-radius: var(--r-pill); background: rgb(255 255 255 / 0.22); }
 .plan-lane-mark { position: absolute; top: 50%; width: 14px; height: 14px; margin-inline-start: -7px; transform: translateY(-50%); border-radius: 50%; background: var(--bib); box-shadow: 0 0 0 3px var(--brand); }

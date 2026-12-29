@@ -21,7 +21,7 @@ export function WeekCard({ plan, completed, model, open }: Props) {
   const pct = s.plannedKm > 0 ? Math.min(100, (s.doneKm / s.plannedKm) * 100) : 0;
 
   return (
-    <section className="card stack">
+    <section className="card stack week-card">
       <div className="row-between">
         <h2>השבוע</h2>
         <span className="muted">{s.doneRuns}/{s.plannedRuns} אימונים</span>

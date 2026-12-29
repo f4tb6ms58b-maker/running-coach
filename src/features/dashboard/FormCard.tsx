@@ -10,7 +10,7 @@ export function FormCard({ model, onMore }: { model: CoachModel; onMore: () => v
   const zone = formZone(load.form);
   const signed = (n: number) => (n > 0 ? `+${Math.round(n)}` : String(Math.round(n)));
   return (
-    <section className="card stack">
+    <section className="card stack form-card">
       <div className="row-between">
         <h2>מצב גופני</h2>
         <button type="button" className="link" onClick={onMore}>לגרף ←</button>

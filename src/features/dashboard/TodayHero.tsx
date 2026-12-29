@@ -6,6 +6,7 @@ import type { Athlete, PlannedRun, TrainingPlan } from "../../domain/types";
 import { buildWorkout, type Workout } from "../../domain/workouts";
 import { COMPLIANCE_ICON, COMPLIANCE_LABEL, formatDate, formatKm, formatLongDate, runTitle } from "../../ui/labels";
 import { PaceRangeText } from "../../ui/PaceRangeText";
+import { useMagnet } from "../../ui/useMagnet";
 import { WorkoutProfile } from "../../ui/WorkoutProfile";
 import type { SheetTarget } from "../workout/WorkoutSheet";
 
@@ -65,6 +66,7 @@ export function TodayHero({ athlete, plan, model, open }: Props) {
 }
 
 function TodayRun({ run, model, first, onOpen }: { run: PlannedRun; model: CoachModel; first: boolean; onOpen: () => void }) {
+  const magnet = useMagnet<HTMLButtonElement>();
   const status = compliance(run, model.doneByPlanned.get(run.id), model.today);
   const expected = model.plannedStress.get(run.id);
   const workout = buildWorkout(run, model.paces);
@@ -83,7 +85,7 @@ function TodayRun({ run, model, first, onOpen }: { run: PlannedRun; model: Coach
       <WorkoutProfile workout={workout} paces={model.paces} rise={first} label={`מבנה האימון: ${runTitle(run)}`} />
       <p className="hero-sub">{mainSet(workout)}</p>
       {run.note && <p className="hero-sub">{run.note}</p>}
-      <button type="button" className="bib" onClick={onOpen}>
+      <button ref={magnet} type="button" className="bib" onClick={onOpen}>
         {status === "planned" ? "פתיחה ותיעוד" : "פרטי האימון"}
       </button>
     </div>

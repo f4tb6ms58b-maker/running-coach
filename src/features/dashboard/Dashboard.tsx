@@ -23,15 +23,11 @@ export function Dashboard({ athlete, plan, completed, model, open, showProgress,
   return (
     <div className="screen">
       <TodayHero athlete={athlete} plan={plan} model={model} open={open} />
-      <div className="cols">
-        <div className="col">
-          <WeekCard plan={plan} completed={completed} model={model} open={open} />
-        </div>
-        <div className="col">
-          {activity && <ActivityCard log={activity} athleteId={plan.athleteId} />}
-          <FormCard model={model} onMore={showProgress} />
-          <RaceCard plan={plan} model={model} />
-        </div>
+      <div className="bento">
+        <WeekCard plan={plan} completed={completed} model={model} open={open} />
+        {activity && <ActivityCard log={activity} athleteId={plan.athleteId} />}
+        <FormCard model={model} onMore={showProgress} />
+        <RaceCard plan={plan} model={model} />
       </div>
     </div>
   );
