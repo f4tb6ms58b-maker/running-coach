@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { AccountApi, TraineeEntry } from "../../storage/types";
 import { formatDate, goalLabel } from "../../ui/labels";
+import { ScreenHero } from "../../ui/ScreenHero";
 import { AccountCard } from "../account/AccountCard";
 import { AthleteApp } from "../athlete/AthleteApp";
 
@@ -53,9 +54,7 @@ export function CoachApp({ api }: { api: AccountApi }) {
     <div className="app">
       <main>
         <div className="screen">
-          <header className="screen-head">
-            <h1>המתאמנים שלי</h1>
-          </header>
+          <ScreenHero title="המתאמנים שלי" stats={list?.length ? [{ label: "מתאמנים", value: list.length }] : undefined} />
           {error && <p className="error-bar" role="alert">{error}</p>}
           {list === null && !error && <p className="loading" role="status">טוען…</p>}
           {list?.length === 0 && (

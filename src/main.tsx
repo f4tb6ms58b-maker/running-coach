@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import { ErrorBoundary } from "./ui/ErrorBoundary";
 import "./styles.css";
+import { startMagnet } from "./ui/magnet";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
@@ -18,3 +19,5 @@ if (import.meta.env.PROD && "serviceWorker" in navigator && !("claude" in window
     navigator.serviceWorker.register("./sw.js").catch(() => {});
   });
 }
+
+startMagnet();

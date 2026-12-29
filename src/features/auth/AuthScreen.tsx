@@ -4,7 +4,6 @@ import { PASSWORD_RULES, checkPassword, displayNameProblem, passwordProblem, use
 import type { AuthApi, Role } from "../../storage/types";
 import { ErrorBoundary } from "../../ui/ErrorBoundary";
 import { Field } from "../../ui/Field";
-import { useMagnet } from "../../ui/useMagnet";
 
 /** The 3D part, after the form: signing in never waits for it. */
 const WatchStory = lazy(() => import("../story/WatchStory"));
@@ -29,7 +28,6 @@ export function AuthScreen({ auth }: { auth: AuthApi }) {
     const t = setTimeout(() => setStory(true), 300);
     return () => clearTimeout(t);
   }, []);
-  const magnet = useMagnet<HTMLButtonElement>();
 
   const check = checkPassword(password);
   const ok = [check.length, check.letter, check.digit];
@@ -129,7 +127,7 @@ export function AuthScreen({ auth }: { auth: AuthApi }) {
           )}
 
           {error && <p className="error" role="alert">{error}</p>}
-          <button ref={magnet} type="submit" className="bib" disabled={busy}>
+          <button type="submit" className="bib" disabled={busy}>
             {busy ? "רגע…" : mode === "signIn" ? "כניסה" : role === "coach" ? "הרשמה כמאמן" : "הרשמה כמתאמן"}
           </button>
           {mode === "signIn" ? (

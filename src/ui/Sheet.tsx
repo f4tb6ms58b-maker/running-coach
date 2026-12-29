@@ -6,6 +6,8 @@ interface Props {
   title: string;
   onClose: () => void;
   children: ReactNode;
+  /** Continues the blue track under the title: the numbers and the shape of a workout. */
+  band?: ReactNode;
   /** Stays visible at the bottom while the content scrolls. */
   footer?: ReactNode;
 }
@@ -17,7 +19,7 @@ const FOCUSABLE =
  * A modal panel that slides up from the bottom on phones and sits centred on wide screens.
  * Tab stays inside it, Escape and the back button close it (asking first when typing would be lost), and focus goes back to whatever opened it.
  */
-export function Sheet({ title, onClose, children, footer }: Props) {
+export function Sheet({ title, onClose, children, band, footer }: Props) {
   const panel = useRef<HTMLDivElement>(null);
   const unsaved = useRef(new Set<string>());
   const [asking, setAsking] = useState(false);
@@ -97,6 +99,7 @@ export function Sheet({ title, onClose, children, footer }: Props) {
           )}
         </header>
         <UnsavedContext value={report}>
+          {band && <div className="hero sheet-band">{band}</div>}
           <div className="sheet-body">{children}</div>
           {footer}
         </UnsavedContext>

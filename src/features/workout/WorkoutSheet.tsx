@@ -14,7 +14,6 @@ import type { AthleteActions } from "../../state/useAthleteData";
 import { COMPLIANCE_ICON, COMPLIANCE_LABEL, runTitle, formatLongDate } from "../../ui/labels";
 import { Sheet } from "../../ui/Sheet";
 import { InfoTip } from "../../ui/InfoTip";
-import { StatTile } from "../../ui/StatTile";
 import { LogRunForm } from "../log/LogRunForm";
 import { EditRunForm } from "./EditRunForm";
 import { GarminExport } from "./GarminExport";
@@ -77,24 +76,32 @@ export function WorkoutSheet({ target, plan, completed, model, actions, garmin, 
   const expected = model.plannedStress.get(run.id);
 
   return (
-    <Sheet title={runTitle(run)} onClose={onClose} footer={!done && run.date <= model.today && <LogJump key={run.id} form={logForm} />}>
-      <div className="row-between">
-        <span>{formatLongDate(run.date)}{run.time && <> · <bdi dir="ltr">{run.time}</bdi></>}</span>
-        <span className={`status status-${status}`}>{COMPLIANCE_ICON[status]} {COMPLIANCE_LABEL[status]}</span>
-      </div>
-      <div className="stats">
-        <StatTile label="מרחק" value={`${run.distanceKm} ק"מ`} />
-        <StatTile label="זמן משוער" value={<bdi dir="ltr">{formatDuration(expected?.durationSec ?? 0)}</bdi>} />
-        <StatTile label={<>עומס צפוי <InfoTip term="load" /></>} value={Math.round(expected?.tss ?? 0)} sub="נקודות" />
-      </div>
+    <Sheet
+      title={runTitle(run)}
+      onClose={onClose}
+      footer={!done && run.date <= model.today && <LogJump key={run.id} form={logForm} />}
+      band={
+        <>
+          <div className="row-between">
+            <span>{formatLongDate(run.date)}{run.time && <> · <bdi dir="ltr">{run.time}</bdi></>}</span>
+            <span className="hero-status">{COMPLIANCE_ICON[status]} {COMPLIANCE_LABEL[status]}</span>
+          </div>
+          <dl className="scoreboard">
+            <div><dt>ק"מ</dt><dd>{run.distanceKm}</dd></div>
+            <div><dt>זמן משוער</dt><dd><bdi dir="ltr">{formatDuration(expected?.durationSec ?? 0)}</bdi></dd></div>
+            <div><dt>עומס צפוי <InfoTip term="load" /></dt><dd>{Math.round(expected?.tss ?? 0)}</dd></div>
+          </dl>
+          <div className={`type-${run.type}`}>
+            <WorkoutProfile workout={workout} paces={model.paces} rise label={`מבנה האימון: ${runTitle(run)}`} />
+          </div>
+        </>
+      }
+    >
       {run.type === "quality" && run.session && <p className="session-about"><strong>למה האימון הזה?</strong> {SESSION_INFO[run.session].about}</p>}
       {run.type === "long" && !run.race && <p className="session-about"><strong>למה האימון הזה?</strong> {LONG_INFO[run.longStyle ?? "easy"].about}</p>}
       {run.race && <p className="session-about"><strong>{run.note ?? "יום המרוץ"}</strong> · מתחילים מעט לאט מהקצב, ומגבירים רק אחרי חצי הדרך. בהצלחה!</p>}
       {run.note && !run.race && <p className="notice">{run.note}</p>}
       <h3>מבנה האימון</h3>
-      <div className={`type-${run.type}`}>
-        <WorkoutProfile workout={workout} paces={model.paces} label={`מבנה האימון: ${runTitle(run)}`} />
-      </div>
       <WorkoutSteps workout={workout} />
       {done ? (
         <LoggedRun

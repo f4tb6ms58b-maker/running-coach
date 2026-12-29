@@ -110,7 +110,7 @@ interface Part {
 const WEEKS = [0.42, 0.5, 0.58, 0.4, 0.6, 0.7, 0.8, 0.54, 0.82, 0.92, 1, 0.66, 0.9, 0.62, 0.38, 0.24];
 
 /** Null when the browser has no WebGL 2. */
-export function createWatch(canvas: HTMLCanvasElement): Watch | null {
+export function createWatch(canvas: HTMLCanvasElement, centred = false): Watch | null {
   const gl = canvas.getContext("webgl2", { alpha: true, antialias: true, premultipliedAlpha: true });
   if (!gl) return null;
 
@@ -199,14 +199,14 @@ export function createWatch(canvas: HTMLCanvasElement): Watch | null {
     const model = mul(rotY(spin * (1 - open)), turned);
 
     // The frame: the watch sits above the text on phones, beside it on wide screens.
-    const half = wide ? 1.75 : 1.32 / aspect;
+    const half = centred ? Math.max(1.55, 1.3 / aspect) : wide ? 1.75 : 1.32 / aspect;
     const size = mix(half, half * (wide ? 0.98 : 1.02), open);
     const dist = 7.5;
     const n = 1, fr = 20, sy = dist / size, sx = sy / aspect;
     const proj = new Float32Array([sx, 0, 0, 0, 0, sy, 0, 0, 0, 0, (fr + n) / (n - fr), -1, 0, 0, (2 * fr * n) / (n - fr), 0]);
     // Shift the picture (not the camera), so the perspective stays centred on the watch.
-    proj[8] = wide ? 0.44 : 0;
-    proj[9] = wide ? 0 : -0.34;
+    proj[8] = wide && !centred ? 0.44 : 0;
+    proj[9] = wide || centred ? 0 : -0.34;
     const up = -Math.sin(tilt); // how much the watch's axis points up the screen
     const view = mul(proj, move(0, -look * up, -dist + near * open * 0.9));
 

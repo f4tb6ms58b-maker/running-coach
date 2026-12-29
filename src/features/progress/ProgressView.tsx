@@ -4,7 +4,7 @@ import { addDays, daysBetween } from "../../domain/dates";
 import { weekStart } from "../../domain/schedule";
 import type { CompletedRun, TrainingPlan } from "../../domain/types";
 import { summarizeWeek } from "../../domain/weekSummary";
-import { StatTile } from "../../ui/StatTile";
+import { ScreenHero } from "../../ui/ScreenHero";
 import { FitnessCard } from "../fitness/FitnessCard";
 import { PacesCard } from "../paces/PacesCard";
 import type { SheetTarget } from "../workout/WorkoutSheet";
@@ -37,27 +37,33 @@ export function ProgressView({ plan, completed, model, open, importCard }: Props
 
   return (
     <div className="screen">
-      <header className="screen-head"><h1>התקדמות</h1></header>
-      <div className="stats">
-        <StatTile label='סה"כ תועד' value={`${totalKm} ק"מ`} sub={`${completed.length} ריצות`} />
-        <StatTile label="ממוצע שבועי" value={`${avgKm} ק"מ`} sub={`${lastFour.length} שבועות אחרונים`} />
-        <StatTile label="הריצה הארוכה" value={longest ? `${longest} ק"מ` : "—"} />
-      </div>
-      <section className="card">
-        <h2>כושר, עייפות ורעננות</h2>
-        <p className="muted small">
-          כושר הוא ממוצע העומס של 6 השבועות האחרונים, עייפות של השבוע האחרון. רעננות = כושר פחות עייפות:
-          שלילית בתקופת בנייה, וחיובית לקראת היעד בזכות הורדת העומס. בתוכנית ארוכה הקווים מראים נקודה אחת לשבוע; נגיעה בגרף מראה את הערכים בכל נקודה.
-        </p>
-        <PerformanceChart series={model.series} today={model.today} />
-      </section>
-      <section className="card">
-        <h2>נפח שבועי</h2>
-        <VolumeChart weeks={weeks} />
-      </section>
-      <div className="cols">
-        <div className="col"><FitnessCard fitness={model.fitness} predictions={model.predictions} goalDistanceKm={plan.settings.goalDistanceKm} /></div>
-        <div className="col"><PacesCard paces={model.paces} settings={plan.settings} /></div>
+      <ScreenHero
+        title="התקדמות"
+        stats={[
+          { label: `ק"מ ב-${completed.length} ריצות`, value: totalKm },
+          { label: `ק"מ לשבוע, ${lastFour.length} אחרונים`, value: avgKm },
+          { label: 'ק"מ בריצה הארוכה', value: longest || "–" },
+        ]}
+      />
+      <div className="cols cols-wide">
+        <div className="col">
+          <section className="card">
+            <h2>כושר, עייפות ורעננות</h2>
+            <p className="muted small">
+              כושר הוא ממוצע העומס של 6 השבועות האחרונים, עייפות של השבוע האחרון. רעננות = כושר פחות עייפות:
+              שלילית בתקופת בנייה, וחיובית לקראת היעד בזכות הורדת העומס. בתוכנית ארוכה הקווים מראים נקודה אחת לשבוע; נגיעה בגרף מראה את הערכים בכל נקודה.
+            </p>
+            <PerformanceChart series={model.series} today={model.today} />
+          </section>
+          <section className="card">
+            <h2>נפח שבועי</h2>
+            <VolumeChart weeks={weeks} />
+          </section>
+        </div>
+        <div className="col">
+          <FitnessCard fitness={model.fitness} predictions={model.predictions} goalDistanceKm={plan.settings.goalDistanceKm} />
+          <PacesCard paces={model.paces} settings={plan.settings} />
+        </div>
       </div>
       {importCard}
       <RunLog plan={plan} completed={completed} model={model} open={open} />

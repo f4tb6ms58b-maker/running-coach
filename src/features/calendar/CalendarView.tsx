@@ -41,19 +41,19 @@ export function CalendarView({ plan, completed, model, open, moveTo }: Props) {
   }, []);
 
   return (
-    <div className="screen">
-      <header className="screen-head">
+    <div className="screen cal-screen">
+      <header className="hero cal-head">
         <h1>לוח אימונים</h1>
         <button type="button" onClick={() => thisWeek.current?.scrollIntoView({ behavior: "smooth", block: "start" })}>השבוע</button>
+        <ol className="cal-days" aria-hidden="true">
+          {DAY_LETTERS.map((d) => <li key={d}>{d}</li>)}
+        </ol>
       </header>
       <p className="muted small cal-tip">טיפ: גוררים אימון ליום אחר. בטלפון: לחיצה ארוכה על האימון, ואז גרירה.</p>
       {drag.drag && (
         <div className="drag-ghost" style={{ left: drag.drag.x, top: drag.drag.y }} aria-hidden="true">{drag.drag.label}</div>
       )}
       <div className="cal">
-        <ol className="cal-days" aria-hidden="true">
-          {DAY_LETTERS.map((d) => <li key={d}>{d}</li>)}
-        </ol>
         {weeks.map((ws) => (
           <WeekRow
             key={ws}
