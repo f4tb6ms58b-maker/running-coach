@@ -8,7 +8,7 @@ interface State {
  * A screen that crashes while drawing shows a way out instead of a blank page.
  * Saved data is not touched: reloading draws everything again from it.
  */
-export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
+export class ErrorBoundary extends Component<{ children: ReactNode; /** Shown instead of the full crash message, for parts the page works without. */ fallback?: ReactNode }, State> {
   state: State = { failed: false };
 
   static getDerivedStateFromError(): State {
@@ -21,6 +21,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
 
   render() {
     if (!this.state.failed) return this.props.children;
+    if (this.props.fallback !== undefined) return this.props.fallback;
     return (
       <div className="setup-screen">
         <section className="card stack crash" role="alert">

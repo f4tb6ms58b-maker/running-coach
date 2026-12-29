@@ -175,7 +175,7 @@ button.link, .danger-link { border: 0; background: none; min-height: 44px; paddi
 /* Parallax: the lane lines run slower than the page. Browsers without scroll timelines show them still. */
 @media (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: scroll()) {
-    .hero { animation: lanes linear both; animation-timeline: scroll(root); animation-range: 0 600px; }
+    .hero, .landing-hero { animation: lanes linear both; animation-timeline: scroll(root); animation-range: 0 600px; }
     @keyframes lanes { to { background-position: 0 228px, 0 0; } }
   }
 }
@@ -544,3 +544,54 @@ a.button { display: inline-flex; align-items: center; min-height: 44px; padding:
 .coach-list button { width: 100%; text-align: start; }
 .coach-bar { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-1) 14px; background: var(--ink); color: var(--card); font-size: var(--fs-md); }
 .coach-bar button { background: transparent; color: inherit; border-color: color-mix(in srgb, var(--card) 40%, transparent); min-height: 44px; padding: 2px 12px; }
+
+/* ---------- Opening screen: sign in, then the watch that comes apart ---------- */
+.glass { border-radius: var(--r-xl); padding: var(--sp-5) var(--sp-4); color: #fff; background: rgb(16 34 128 / 0.5); border: 1px solid rgb(255 255 255 / 0.24); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28), 0 18px 44px rgb(5 12 60 / 0.32); -webkit-backdrop-filter: blur(16px) saturate(1.4); backdrop-filter: blur(16px) saturate(1.4); }
+.landing { background: var(--brand-deep); color: #fff; }
+.landing-hero {
+  background: repeating-linear-gradient(to bottom, transparent 0 55px, var(--lane-line) 55px 57px), linear-gradient(160deg, var(--brand), var(--brand-deep));
+  display: grid; gap: var(--sp-6); align-items: center; padding: 28px var(--gutter) 40px;
+}
+.landing-head { display: grid; gap: var(--sp-3); max-width: 34rem; }
+.landing-head h1 { font-size: clamp(4rem, 21vw, 5.6rem); line-height: 0.82; text-wrap: balance; }
+.landing-head p { font-size: var(--fs-lg); color: rgb(255 255 255 / 0.88); }
+.landing-head .landing-brand { font: 700 2rem/1 var(--display); color: #fff; }
+.landing .auth-form { --muted: rgb(255 255 255 / 0.82); --focus: #fff; }
+.landing .auth-form input { color: #0c1632; background: #fff; border-color: transparent; }
+.landing .auth-form .segmented button, .landing .password-row button { background: rgb(255 255 255 / 0.12); border-color: rgb(255 255 255 / 0.28); color: #fff; }
+.landing .auth-form .segmented button.active { background: #fff; border-color: #fff; color: var(--brand-deep); }
+.landing .auth-form .link { color: #fff; text-decoration: underline; }
+.landing .rules li.ok { color: var(--bib); }
+.landing .error { padding: var(--sp-2) var(--sp-3); border-radius: var(--r-md); background: #fff; color: #b42323; font-weight: 600; }
+@media (min-width: 900px) {
+  .landing-hero { min-height: 84svh; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 64px; padding: 48px max(32px, calc(50vw - 590px)); }
+  .landing-head h1 { font-size: clamp(6rem, 11vw, 10.5rem); }
+  .landing-head p { font-size: 1.25rem; }
+  .landing-head .landing-brand { font-size: 2.6rem; }
+  .landing .auth-form { padding: var(--sp-6); }
+}
+
+.story-wait { min-height: 600svh; }
+.story { display: grid; background: linear-gradient(to bottom, var(--brand-deep), #0a1a66 30%, #0a1a66 75%, var(--brand)); }
+.story-stage { grid-area: 1 / 1; position: sticky; top: 0; height: 100vh; height: 100svh; }
+.story-stage canvas { display: block; width: 100%; height: 100%; }
+.story-steps { grid-area: 1 / 1; position: relative; pointer-events: none; }
+.story-steps button { pointer-events: auto; }
+.story-step { min-height: 100vh; min-height: 100svh; display: grid; align-content: end; gap: var(--sp-3); padding: var(--sp-6) var(--gutter) max(28px, env(safe-area-inset-bottom)); }
+.story-step p { font-size: var(--fs-lg); line-height: 1.5; color: rgb(255 255 255 / 0.9); }
+.story-title { font: 700 clamp(3.6rem, 18vw, 5rem)/0.86 var(--display); letter-spacing: 0; }
+.story .glass { display: grid; gap: var(--sp-2); }
+.story .glass h3 { margin: 0; font: 700 clamp(2.1rem, 9vw, 2.6rem)/0.95 var(--display); text-wrap: balance; }
+@media (min-width: 900px) {
+  .story-step { align-content: center; justify-items: start; padding-inline: max(32px, calc(50vw - 590px)); }
+  .story-step > * { max-width: 30rem; }
+  .story .glass { padding: var(--sp-6); }
+  .story .glass h3 { font-size: 3.6rem; }
+  .story-title { font-size: clamp(6rem, 10vw, 9rem); }
+  .story .bib { min-width: 280px; }
+}
+/* No WebGL: just the text. */
+.story.is-flat .story-stage { display: none; }
+.story.is-flat .story-step { min-height: 0; }
+.story.is-flat .story-cue { display: none; }
+@media (prefers-reduced-motion: reduce) { p.story-cue { display: none; } }
